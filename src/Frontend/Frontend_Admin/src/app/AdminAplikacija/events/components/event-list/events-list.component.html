@@ -1,0 +1,326 @@
+<div class="page-content">
+  <div class="stats-strip">
+    <div class="stat-chip clickable" [class.active-chip]="!activeStatusFilter" (click)="filterByStatus('')">
+      <div class="num">{{ globalTotal }}</div>
+      <div class="lbl">Ukupno događaja</div>
+    </div>
+    <div class="stat-chip clickable" [class.active-chip]="activeStatusFilter === 'published'" (click)="filterByStatus('published')">
+      <div class="num" style="color:#15803d">{{ publishedCount }}</div>
+      <div class="lbl">Objavljeno</div>
+    </div>
+    <div class="stat-chip clickable" [class.active-chip]="activeStatusFilter === 'draft'" (click)="filterByStatus('draft')">
+      <div class="num" style="color:#d97706">{{ draftCount }}</div>
+      <div class="lbl">Na čekanju</div>
+      @if (draftCount > 0) {
+      <div class="trend warn">⚠ Čeka pregled</div>
+      }
+    </div>
+    <div class="stat-chip clickable" [class.active-chip]="activeStatusFilter === 'archived'" (click)="filterByStatus('archived')">
+      <div class="num" style="color:#6b7280">{{ archivedCount }}</div>
+      <div class="lbl">Arhivirano</div>
+    </div>
+  </div>
+
+  <div class="filter-tabs">
+    <button class="ftab" [class.active]="!req.category" (click)="onCategoryChange('')">
+      Svi
+    </button>
+    @for (opt of categoryOptions.slice(1); track opt.value) {
+    <button class="ftab" [class.active]="req.category === opt.value" (click)="onCategoryChange(opt.value)">
+      {{ opt.label }}
+    </button>
+    }
+  </div>
+
+  <div class="filter-tabs">
+    <button class="ftab" [class.active]="!activeStatusFilter" (click)="filterByStatus('')">
+      Svi statusi
+    </button>
+    <button class="ftab" [class.active]="activeStatusFilter === 'published'" (click)="filterByStatus('published')">
+      ✅ Objavljeni
+    </button>
+    <button class="ftab" [class.active]="activeStatusFilter === 'draft'" (click)="filterByStatus('draft')">
+      ⏳ Na čekanju ({{ draftCount }})
+    </button>
+    <button class="ftab" [class.active]="activeStatusFilter === 'archived'" (click)="filterByStatus('archived')">
+      📦 Arhivirani
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input"
+             type="text"
+             placeholder="Pretraži događaje po nazivu..."
+             [value]="req.search ?? ''"
+             (input)="onSearch($any($event.target).value)" />
+    </div>
+
+    <select class="filter-select" [value]="req.country ?? ''" (change)="onCountryChange($any($event.target).value)">
+      <option value="">Sve drzave</option>
+      @for (country of countries; track country) {
+      <option [value]="country">{{ country }}</option>
+      }
+    </select>
+
+    <select class="filter-select" (change)="onRegionChange($any($event.target).value)">
+      <option value="">Svi regioni</option>
+      @for (r of filteredRegions; track r.regionId) {
+      <option [value]="r.regionId">{{ r.name }}</option>
+      }
+    </select>
+
+    <select class="filter-select" (change)="onStatusFilter($any($event.target).value)">
+      @for (opt of statusOptions; track opt.value) {
+      <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+
+    <div class="view-toggle-tabs">
+      <button class="vtab" [class.active]="viewMode === 'table'" (click)="viewMode = 'table'">
+        ☰ Tabela
+      </button>
+      <button class="vtab" [class.active]="viewMode === 'calendar'" (click)="viewMode = 'calendar'">
+        📅 Kalendar
+      </button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="btn-group">
+      <button class="btn btn-outline" (click)="printReport()">🖨️ Štampaj</button>
+      <button class="btn btn-outline" (click)="exportCsv()">📊 CSV</button>
+      @if (canCreateEvents) {
+      <button class="btn btn-primary" (click)="goNew()">➕ Novi događaj</button>
+      }
+    </div>
+  </div>
+
+  @if (loading) {
+  <div class="state-msg">Učitavanje...</div>
+  } @else if (events.length === 0) {
+  <div class="state-msg">Nema rezultata.</div>
+  } @else {
+
+  @if (viewMode === 'calendar') {
+  <app-event-calendar [events]="events" (editEvent)="openDetail($event)" />
+  } @else {
+  <div class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Svi događaji</div>
+        <div class="panel-sub">{{ total }} rezultata · stranica {{ req.page }} od {{ totalPages }}</div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th (click)="onSortCol('name')">Događaj <span class="sort">↕</span></th>
+          <th>Kategorija</th>
+          <th>Status</th>
+          <th>Početak</th>
+          <th>Kraj</th>
+          <th>Lokacija</th>
+          <th>Admin</th>
+          <th>Akcije</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of events; track e.postId) {
+        <tr (click)="openDetail(e)">
+          <td>
+            <div class="item-cell">
+              <div class="item-thumb">{{ categoryIcon(eventCategory(e)) }}</div>
+              <div>
+                <div class="item-name">{{ e.title }}</div>
+                <div class="item-desc">{{ e.description | truncate:55 }}</div>
+                @if (e.externalUrl) {
+                <div style="font-size:11px;color:#1d4ed8;margin-top:3px">🎟 Karte dostupne</div>
+                }
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="type-badge" [class]="catBadgeClass(eventCategory(e))">
+              {{ categoryIcon(eventCategory(e)) }} {{ categoryLabel(eventCategory(e)) }}
+            </span>
+          </td>
+          <td>
+            <span class="badge" [class]="postStatusBadgeClass(e.status)">{{ postStatusLabel(e.status) }}</span>
+            @if (e.status === 'draft' && canManageEvent(e)) {
+            <div style="margin-top:6px;display:flex;gap:6px">
+              <button class="btn-icon approve-btn" title="Odobri" (click)="setEventStatus(e, 'published')">✅</button>
+              <button class="btn-icon danger" title="Odbij" (click)="setEventStatus(e, 'archived')">❌</button>
+            </div>
+            }
+          </td>
+          <td style="font-size:12px;color:#374151;font-weight:600">
+            {{ eventStart(e).toLocaleDateString('sr-RS') }}
+          </td>
+          <td style="font-size:12px;color:#374151;font-weight:600">
+            {{ eventEnd(e).toLocaleDateString('sr-RS') }}
+          </td>
+          <td>
+            @if (e.region?.name) {
+            <div style="font-weight:600;font-size:13px">{{ e.region!.name }}</div>
+            } @else if (e.address) {
+            <div style="font-weight:600;font-size:13px">{{ e.address }}</div>
+            } @else {
+            <div style="color:#9ca3af;font-size:12px">—</div>
+            }
+            @if (e.lat && e.lng) {
+            <div style="font-size:11px;color:#6b7280">
+              {{ e.lat.toFixed(4) }}° N, {{ e.lng.toFixed(4) }}° E
+            </div>
+            }
+          </td>
+          <td style="font-size:12px;font-weight:600">{{ e.adminName ?? '—' }}</td>
+          <td (click)="$event.stopPropagation()">
+            <div class="actions">
+              <button class="btn-icon map-btn" title="Mapa" (click)="showOnMap(e)">🗺️</button>
+              <button class="btn-icon" title="Detalji" (click)="openDetail(e)">👁️</button>
+              @if (canManageEvent(e)) {
+              <button class="btn-icon" title="Izmeni" (click)="goEdit(e)">✏️</button>
+              <button class="btn-icon danger" title="Obriši" (click)="confirmDelete(e)">🗑️</button>
+              }
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="pagination">
+      <div class="pg-info">Prikazano {{ pageStart }}–{{ pageEnd }} od {{ total }} događaja</div>
+      <div class="pg-btns">
+        <button class="pg-btn" [disabled]="req.page === 1" (click)="onPage(req.page - 1)">←</button>
+        @for (p of pageNumbers; track p) {
+        <button class="pg-btn" [class.active]="p === req.page" (click)="onPage(p)">{{ p }}</button>
+        }
+        <button class="pg-btn" [disabled]="req.page === totalPages" (click)="onPage(req.page + 1)">→</button>
+      </div>
+    </div>
+  </div>
+  }
+  }
+</div>
+
+<app-confirm-dialog [visible]="!!deleteTarget"
+                    title="Obriši događaj"
+                    [message]="'Da li ste sigurni da želite da obrišete &quot;' + (deleteTarget?.title ?? '') + '&quot;?'"
+                    confirmLabel="Obriši"
+                    [danger]="true"
+                    (confirmed)="doDelete()"
+                    (cancelled)="cancelDelete()" />
+
+@if (detailOpen && detailEvent) {
+<div class="modal-overlay" (click)="closeDetail()">
+  <div class="modal-wide" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-row">
+        <span class="modal-icon">{{ categoryIcon(eventCategory(detailEvent)) }}</span>
+        <div>
+          <h3 class="modal-title">{{ detailEvent.title }}</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
+            <span class="type-tag" [class]="catBadgeClass(eventCategory(detailEvent))">{{ categoryLabel(eventCategory(detailEvent)) }}</span>
+            <span class="badge" [class]="postStatusBadgeClass(detailEvent.status)">{{ postStatusLabel(detailEvent.status) }}</span>
+          </div>
+        </div>
+      </div>
+      <button class="btn-close" (click)="closeDetail()">✕</button>
+    </div>
+
+    <div class="modal-top-grid">
+      <div class="modal-info">
+        <div class="modal-rows">
+          @if (detailEvent.description) {
+          <div class="modal-row modal-row-description">
+            <span class="modal-lbl">Opis</span>
+            <span class="modal-val modal-description">{{ detailEvent.description }}</span>
+          </div>
+          }
+          <div class="modal-row">
+            <span class="modal-lbl">📍 Region</span>
+            <span class="modal-val">{{ detailEvent.region?.name ?? '—' }}</span>
+          </div>
+          @if (detailEvent.address) {
+          <div class="modal-row">
+            <span class="modal-lbl">🏠 Adresa</span>
+            <span class="modal-val">{{ detailEvent.address }}</span>
+          </div>
+          }
+          <div class="modal-row">
+            <span class="modal-lbl">🗓️ Početak</span>
+            <span class="modal-val">{{ eventStart(detailEvent) | dateLocal:'datetime' }}</span>
+          </div>
+          <div class="modal-row">
+            <span class="modal-lbl">🗓️ Kraj</span>
+            <span class="modal-val">{{ eventEnd(detailEvent) | dateLocal:'datetime' }}</span>
+          </div>
+          <div class="modal-row">
+            <span class="modal-lbl">👤 Admin</span>
+            <span class="modal-val">{{ detailEvent.adminName ?? '—' }}</span>
+          </div>
+        </div>
+      </div>
+
+      @if (detailEvent.lat && detailEvent.lng) {
+      <div class="modal-map">
+        <app-map [markers]="[{id: detailEvent.postId, lat: detailEvent.lat, lng: detailEvent.lng, label: detailEvent.title}]"
+                 [centerLat]="detailEvent.lat"
+                 [centerLng]="detailEvent.lng"
+                 [zoom]="12"
+                 height="260px" />
+      </div>
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-outline" (click)="closeDetail()">Zatvori</button>
+      @if (canManageEvent(detailEvent)) {
+      <button class="btn btn-primary" (click)="goEdit(detailEvent); closeDetail()">✏️ Izmeni</button>
+      }
+    </div>
+  </div>
+</div>
+}
+
+@if (mapOpen && mapEvent) {
+<div class="detail-overlay" (click)="closeMap()">
+  <div class="detail-panel" (click)="$event.stopPropagation()" style="max-width:700px">
+    <div class="detail-header">
+      <h3 class="detail-title">{{ mapEvent.title }} — Mapa</h3>
+      <button class="btn-close" (click)="closeMap()">✕</button>
+    </div>
+    <div class="detail-body">
+      @if (mapEvent.lat && mapEvent.lng) {
+      <app-map [markers]="mapMarkers"
+               [centerLat]="mapEvent.lat"
+               [centerLng]="mapEvent.lng"
+               [zoom]="13"
+               height="400px" />
+      } @else {
+      <div class="state-msg">Ovaj događaj nema definisanu lokaciju.</div>
+      }
+    </div>
+  </div>
+</div>
+}
+
+<app-confirm-dialog [visible]="!!statusChangeTarget && statusChangeValue === 'published'"
+                    title="Odobri događaj"
+                    [message]="'Odobrite događaj &quot;' + (statusChangeTarget?.title ?? '') + '&quot;? Biće vidljiv turistima.'"
+                    confirmLabel="Odobri"
+                    [danger]="false"
+                    (confirmed)="doStatusChange()"
+                    (cancelled)="cancelStatusChange()" />
+
+<app-confirm-dialog [visible]="!!statusChangeTarget && statusChangeValue === 'archived'"
+                    title="Odbij događaj"
+                    [message]="'Odbijte događaj &quot;' + (statusChangeTarget?.title ?? '') + '&quot;? Biće arhiviran.'"
+                    confirmLabel="Odbij"
+                    [danger]="true"
+                    (confirmed)="doStatusChange()"
+                    (cancelled)="cancelStatusChange()" />

@@ -1,0 +1,84 @@
+<aside class="sidebar" [class.collapsed]="collapsed">
+  <div class="logo">
+    <img src="assets/logo.png" alt="GlobeCode" class="logo-img"
+         width="140" height="36" loading="eager" />
+    @if (!collapsed) {
+    <span class="logo-text">AdriGo</span>
+    }
+  </div>
+
+  <div class="nav-group">
+    <nav>
+      @for (item of mainItems; track item.route) {
+      <a [routerLink]="item.route"
+         routerLinkActive="active"
+         (click)="navClick.emit()"
+         [title]="collapsed ? item.label : ''">
+        <span class="icon">{{ item.icon }}</span>
+        @if (!collapsed) {
+        <span class="label">{{ item.label }}</span>
+        @if (item.badge) {
+        <span class="nav-badge">{{ item.badge }}</span>
+        }
+        }
+      </a>
+      }
+
+      @if (canAccessMap) {
+      <a routerLink="/admin/map-admin"
+         routerLinkActive="active"
+         (click)="navClick.emit()"
+         [title]="collapsed ? 'Mapa' : ''">
+        <span class="icon">🗺️</span>
+        @if (!collapsed) {
+        <span class="label">Mapa</span>
+        }
+      </a>
+      }
+    </nav>
+  </div>
+
+  @if (isSuperAdmin) {
+  <div class="nav-group">
+    @if (!collapsed) {
+    <div class="nav-group-title">Administracija</div>
+    }
+    <nav>
+      @for (item of adminItems; track item.route) {
+      <a [routerLink]="item.route"
+         routerLinkActive="active"
+         (click)="navClick.emit()"
+         [title]="collapsed ? item.label : ''">
+        <span class="icon">{{ item.icon }}</span>
+        @if (!collapsed) {
+        <span class="label">{{ item.label }}</span>
+        @if (item.badge) {
+        <span class="nav-badge">{{ item.badge }}</span>
+        }
+        }
+      </a>
+      }
+    </nav>
+  </div>
+  }
+
+  <div class="sidebar-footer">
+    <a class="user-row" routerLink="/admin/profile" title="Moj profil" (click)="navClick.emit()">
+      <img class="avatar" [src]="auth.currentUser?.profileImage || 'assets/default-profile.svg'" alt="Profil">
+      @if (!collapsed) {
+      <div class="user-info">
+        <div class="name">{{ auth.currentUser?.fullName }}</div>
+        <div class="role">{{ roleLabel }}</div>
+      </div>
+      <span class="more-icon">›</span>
+      }
+    </a>
+    @if (!collapsed) {
+    <button class="btn-logout" (click)="auth.logout()">
+      <span>⎋</span> Odjavi se
+    </button>
+    } @else {
+    <button class="btn-logout-icon" (click)="auth.logout()" title="Odjavi se">⎋</button>
+    }
+  </div>
+</aside>

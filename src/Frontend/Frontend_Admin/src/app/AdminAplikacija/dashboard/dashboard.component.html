@@ -1,0 +1,537 @@
+<div class="dash-root" [class.customise-active]="customiseMode">
+  <div class="dash-header">
+    <div>
+      <div class="dash-title">Dashboard</div>
+      <div class="dash-sub">
+        @if (customiseMode) {
+        Prevucite widgete da ih prerasporedite · ⟷ za promenu širine · × za uklanjanje
+        } @else {
+        Dobrodošli, {{ auth.currentUser?.fullName?.split(' ')[0] }}
+        }
+      </div>
+    </div>
+
+    <div class="dash-actions">
+      @if (customiseMode) {
+      <button class="btn btn-ghost" (click)="resetConfig()">↺ Resetuj</button>
+      <button class="btn btn-outline" (click)="openPicker()">＋ Dodaj widget</button>
+      <button class="btn btn-primary" (click)="toggleCustomise()">✓ Sačuvaj</button>
+      } @else {
+      <button class="btn btn-outline" (click)="toggleCustomise()">⚙️ Prilagodi</button>
+      }
+    </div>
+  </div>
+
+  @if (loading) {
+  <div class="loading-state">
+    <div class="loading-spinner"></div>
+    <span>Učitavanje podataka...</span>
+  </div>
+  } @else {
+  <div class="widget-grid"
+       cdkDropList
+       [cdkDropListData]="config.slots"
+       [cdkDropListDisabled]="!customiseMode"
+       (cdkDropListDropped)="onDrop($event)">
+
+    @for (slot of config.slots; track slot.id; let i = $index) {
+    <div class="widget-slot"
+         [class.span-2]="slot.span === 2"
+         cdkDrag
+         [cdkDragDisabled]="!customiseMode"
+         [cdkDragData]="slot">
+
+      @if (customiseMode) {
+      <div class="widget-overlay">
+        <div class="drag-grip" cdkDragHandle title="Prevuci da premestiš">⠿</div>
+        <div class="overlay-move">
+          <button class="oa-btn oa-move"
+                  (click)="moveWidget(i, -1); $event.stopPropagation()"
+                  [disabled]="i === 0"
+                  title="Pomeri gore">
+            ↑
+          </button>
+          <button class="oa-btn oa-move"
+                  (click)="moveWidget(i, 1); $event.stopPropagation()"
+                  [disabled]="i === config.slots.length - 1"
+                  title="Pomeri dole">
+            ↓
+          </button>
+        </div>
+        <div class="overlay-label">{{ widgetLabel(slot.id) }}</div>
+        <div class="overlay-actions">
+          <button class="oa-btn"
+                  (click)="toggleSpan(slot); $event.stopPropagation()"
+                  [title]="slot.span === 1 ? 'Proširi na punu širinu' : 'Skupi na pola'">
+            {{ slot.span === 1 ? '⟷' : '⟵' }}
+          </button>
+          <button class="oa-btn oa-remove"
+                  (click)="removeWidget(slot.id); $event.stopPropagation()"
+                  title="Ukloni widget">
+            ×
+          </button>
+        </div>
+      </div>
+
+      <div *cdkDragPlaceholder class="drag-placeholder"></div>
+      }
+
+      @switch (slot.id) {
+      @case ('kpi_stats') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div class="panel-title">Pregled platforme</div>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-tile" style="--accent:#22c55e;--accent-bg:#f0fdf4">
+            <div class="kpi-icon-wrap">🏢</div>
+            <div class="kpi-val">{{ stats?.totalLocations ?? 0 }}</div>
+            <div class="kpi-lbl">Destinacije</div>
+          </div>
+          <div class="kpi-tile" style="--accent:#3b82f6;--accent-bg:#eff6ff">
+            <div class="kpi-icon-wrap">🗺️</div>
+            <div class="kpi-val">{{ stats?.totalRoutes ?? 0 }}</div>
+            <div class="kpi-lbl">Rute</div>
+          </div>
+          <div class="kpi-tile" style="--accent:#f59e0b;--accent-bg:#fffbeb">
+            <div class="kpi-icon-wrap">👥</div>
+            <div class="kpi-val">{{ stats?.totalAdmins ?? 0 }}</div>
+            <div class="kpi-lbl">Admini</div>
+            @if ((stats?.pendingRegistrations ?? 0) > 0) {
+            <div class="kpi-trend neutral">{{ stats?.pendingRegistrations }} na čekanju</div>
+            }
+          </div>
+          <div class="kpi-tile" style="--accent:#8b5cf6;--accent-bg:#f5f3ff">
+            <div class="kpi-icon-wrap">⭐</div>
+            <div class="kpi-val">{{ stats?.pendingReviews ?? 0 }}</div>
+            <div class="kpi-lbl">Recenzije čekaju</div>
+          </div>
+        </div>
+      </div>
+      }
+
+      @case ('tourist_kpis') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div class="panel-title">Turistički pregled</div>
+          <div class="panel-sub">Na osnovu podataka iz baze</div>
+        </div>
+        @if (isSuperAdmin) {
+        <div class="kpi-row">
+          <div class="kpi-tile" style="--accent:#22c55e;--accent-bg:#f0fdf4">
+            <div class="kpi-icon-wrap">👣</div>
+            <div class="kpi-val">{{ stats?.totalTourists ?? 0 }}</div>
+            <div class="kpi-lbl">Registrovani turisti</div>
+          </div>
+          <div class="kpi-tile" style="--accent:#3b82f6;--accent-bg:#eff6ff">
+            <div class="kpi-icon-wrap">📍</div>
+            <div class="kpi-val">{{ movements.length }}</div>
+            <div class="kpi-lbl">Regiona sa posetama</div>
+          </div>
+          <div class="kpi-tile" style="--accent:#f59e0b;--accent-bg:#fffbeb">
+            <div class="kpi-icon-wrap">⭐</div>
+            <div class="kpi-val">{{ stats?.pendingReviews ?? 0 }}</div>
+            <div class="kpi-lbl">Recenzija na čekanju</div>
+          </div>
+        </div>
+        } @else {
+        <div class="kpi-row">
+          <div class="kpi-tile" style="--accent:#22c55e;--accent-bg:#f0fdf4">
+            <div class="kpi-icon-wrap">📍</div>
+            <div class="kpi-val">{{ stats?.totalLocations ?? 0 }}</div>
+            <div class="kpi-lbl">Moje lokacije</div>
+          </div>
+          <div class="kpi-tile" style="--accent:#3b82f6;--accent-bg:#eff6ff">
+            <div class="kpi-icon-wrap">🗺️</div>
+            <div class="kpi-val">{{ stats?.totalRoutes ?? 0 }}</div>
+            <div class="kpi-lbl">Moje rute</div>
+          </div>
+          <div class="kpi-tile" style="--accent:#f59e0b;--accent-bg:#fffbeb">
+            <div class="kpi-icon-wrap">⭐</div>
+            <div class="kpi-val">{{ stats?.pendingReviews ?? 0 }}</div>
+            <div class="kpi-lbl">Recenzije za pregled</div>
+          </div>
+          <div class="kpi-tile" style="--accent:#8b5cf6;--accent-bg:#f5f3ff">
+            <div class="kpi-icon-wrap">👁️</div>
+            <div class="kpi-val">{{ totalVisits }}</div>
+            <div class="kpi-lbl">Ukupno pregleda</div>
+          </div>
+        </div>
+        }
+      </div>
+      }
+
+      @case ('visits_chart') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Pregledi destinacija</div>
+            <div class="panel-sub">Poslednjih 30 dana · Ukupno: {{ totalVisits | number }} pregleda</div>
+          </div>
+          <div class="chart-legend">
+            <span class="cleg"><span class="cleg-dot" style="background:#22c55e"></span>Pregledi</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-wrap">
+            <div class="chart-y-axis">
+              <span>{{ maxVisit30 }}</span>
+              <span>{{ Math.round(maxVisit30 * 0.66) }}</span>
+              <span>{{ Math.round(maxVisit30 * 0.33) }}</span>
+              <span>0</span>
+            </div>
+            <div class="chart-area">
+              @for (v of visits30; track v.date) {
+              <div class="bar bar-green"
+                   [style.height.%]="barHeight30(v.count)"
+                   [class.bar-empty]="v.count === 0"
+                   [attr.data-tooltip]="formatBarDate(v.date) + ': ' + v.count + ' pregleda'"></div>
+              }
+            </div>
+          </div>
+          <div class="chart-labels">
+            <span>{{ formatBarLabel(visits30[0]?.date) }}</span>
+            <span>{{ formatBarLabel(visits30[5]?.date) }}</span>
+            <span>{{ formatBarLabel(visits30[10]?.date) }}</span>
+            <span>{{ formatBarLabel(visits30[15]?.date) }}</span>
+            <span>{{ formatBarLabel(visits30[20]?.date) }}</span>
+            <span>{{ formatBarLabel(visits30[25]?.date) }}</span>
+            <span>{{ formatBarLabel(visits30[29]?.date) }}</span>
+          </div>
+        </div>
+      </div>
+      }
+
+      @case ('app_visits_chart') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Posete platformi</div>
+            <div class="panel-sub">Poslednjih 30 dana · Ukupno: {{ totalAppVisits | number }} sesija — svaka sesija se broji jednom dnevno</div>
+          </div>
+          <div class="chart-legend">
+            <span class="cleg"><span class="cleg-dot" style="background:#3b82f6"></span>Sesije</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="chart-wrap">
+            <div class="chart-y-axis">
+              <span>{{ maxAppVisit30 }}</span>
+              <span>{{ Math.round(maxAppVisit30 * 0.66) }}</span>
+              <span>{{ Math.round(maxAppVisit30 * 0.33) }}</span>
+              <span>0</span>
+            </div>
+            <div class="chart-area">
+              @for (v of appVisits30; track v.date) {
+              <div class="bar bar-blue"
+                   [style.height.%]="appVisitBarHeight(v.count)"
+                   [class.bar-empty]="v.count === 0"
+                   [attr.data-tooltip]="formatBarDate(v.date) + ': ' + v.count + ' sesija'"></div>
+              }
+            </div>
+          </div>
+          <div class="chart-labels">
+            <span>{{ formatBarLabel(appVisits30[0]?.date) }}</span>
+            <span>{{ formatBarLabel(appVisits30[5]?.date) }}</span>
+            <span>{{ formatBarLabel(appVisits30[10]?.date) }}</span>
+            <span>{{ formatBarLabel(appVisits30[15]?.date) }}</span>
+            <span>{{ formatBarLabel(appVisits30[20]?.date) }}</span>
+            <span>{{ formatBarLabel(appVisits30[25]?.date) }}</span>
+            <span>{{ formatBarLabel(appVisits30[29]?.date) }}</span>
+          </div>
+        </div>
+      </div>
+      }
+
+      @case ('category_donut') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div class="panel-title">Raspored po tipu</div>
+          <div class="panel-sub">Objavljene lokacije po backend tipu sadržaja</div>
+        </div>
+        <div class="panel-body">
+          @if (categoryBreakdown.length === 0) {
+          <div class="state-msg">Nema podataka.</div>
+          } @else {
+          <div class="category-bars">
+            @for (cat of categoryBreakdown; track cat.label) {
+            <div class="cat-row">
+              <span class="cat-label">{{ cat.icon }} {{ cat.label }}</span>
+              <div class="cat-bar-wrap">
+                <div class="cat-bar-fill" [style.width.%]="cat.pct" [style.background]="cat.color"></div>
+              </div>
+              <span class="cat-val">{{ cat.count }} ({{ cat.pct }}%)</span>
+            </div>
+            }
+          </div>
+          }
+        </div>
+      </div>
+      }
+
+      @case ('top_lokacije') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div><div class="panel-title">Top lokacije</div><div class="panel-sub">Po broju pregleda</div></div>
+          @if (canManageContent) {
+          <a routerLink="/admin/lokacije" class="panel-link">Sve →</a>
+          }
+        </div>
+        <div class="panel-body">
+          @for (obj of popularObjects.slice(0, 5); track obj.id; let idx = $index) {
+          <div class="rank-item">
+            <span class="rank-num" [class]="['gold','silver','bronze'][idx] ?? ''">{{ idx + 1 }}</span>
+            <span class="rank-name">{{ obj.title }}</span>
+            <div class="rank-bar"><div class="rank-fill" [style.width.%]="topBarWidth(obj.viewCount, popularObjects)" style="background:#22c55e"></div></div>
+            <span class="rank-val">{{ obj.viewCount | number }}</span>
+          </div>
+          }
+          @if (popularObjects.length === 0) {
+          <div class="state-msg">Nema podataka.</div>
+          }
+        </div>
+      </div>
+      }
+
+      @case ('top_dogadjaji') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div><div class="panel-title">Top događaji</div><div class="panel-sub">Po broju pregleda</div></div>
+          @if (canManageContent) {
+          <a routerLink="/admin/events" class="panel-link">Svi →</a>
+          }
+        </div>
+        <div class="panel-body">
+          @for (ev of popularEvents.slice(0, 5); track ev.id; let idx = $index) {
+          <div class="rank-item">
+            <span class="rank-num" [class]="['gold','silver','bronze'][idx] ?? ''">{{ idx + 1 }}</span>
+            <span class="rank-name">{{ ev.title }}</span>
+            <div class="rank-bar"><div class="rank-fill" [style.width.%]="topBarWidth(ev.viewCount, popularEvents)" style="background:#3b82f6"></div></div>
+            <span class="rank-val">{{ ev.viewCount | number }}</span>
+          </div>
+          }
+          @if (popularEvents.length === 0) {
+          <div class="state-msg">Nema podataka.</div>
+          }
+        </div>
+      </div>
+      }
+
+      @case ('top_aktivnosti') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div><div class="panel-title">Top aktivnosti</div><div class="panel-sub">Po broju pregleda vezanih lokacija</div></div>
+          <a routerLink="/admin/aktivnosti" class="panel-link">Sve →</a>
+        </div>
+        <div class="panel-body">
+          @for (item of topActivities; track item.id; let idx = $index) {
+          <div class="rank-item">
+            <span class="rank-num" [class]="['gold','silver','bronze'][idx] ?? ''">{{ idx + 1 }}</span>
+            <span class="rank-name">{{ item.name }}</span>
+            <div class="rank-bar"><div class="rank-fill" [style.width.%]="topActivityWidth(item.viewCount)" style="background:#8b5cf6"></div></div>
+            <span class="rank-val">{{ item.viewCount | number }}</span>
+          </div>
+          }
+          @if (topActivities.length === 0) {
+          <div class="state-msg">Nema podataka.</div>
+          }
+        </div>
+      </div>
+      }
+
+      @case ('pending_requests') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div><div class="panel-title">Zahtevi na čekanju</div><div class="panel-sub">{{ pendingCount }} čeka odobrenje</div></div>
+          <a routerLink="/admin/zahtevi" class="panel-link">Svi →</a>
+        </div>
+        <div class="panel-body">
+          @for (req of pendingRequests; track req.id) {
+          <div class="request-item">
+            <div class="req-icon" [style.background]="req.iconBg">{{ req.icon }}</div>
+            <div class="req-info">
+              <div class="req-title">{{ req.title }}</div>
+              <div class="req-meta">{{ req.meta }}</div>
+            </div>
+            <div class="req-actions">
+              <button class="btn btn-xs btn-approve" [disabled]="!req.emailVerifiedAt" [title]="req.emailVerifiedAt ? 'Odobri' : 'Email nije verifikovan'" (click)="approveRequest(req); $event.stopPropagation()">✓</button>
+              <button class="btn btn-xs btn-reject" (click)="rejectRequest(req); $event.stopPropagation()">✕</button>
+            </div>
+          </div>
+          }
+          @if (!pendingRequests.length) {
+          <p class="empty-state">Nema zahteva.</p>
+          }
+        </div>
+      </div>
+      }
+
+      @case ('activity_log') {
+      <div class="panel widget">
+        <div class="panel-header"><div class="panel-title">Nedavne aktivnosti</div></div>
+        <div class="panel-body">
+          @for (item of activityLog; track item.text) {
+          <div class="activity-item">
+            <div class="activity-dot" [style.background]="item.bg">{{ item.icon }}</div>
+            <div class="activity-text"><strong>{{ item.title }}</strong><p>{{ item.text }}</p></div>
+            <div class="activity-time">{{ item.time }}</div>
+          </div>
+          }
+          @if (!activityLog.length) {
+          <div class="state-msg">Nema aktivnosti.</div>
+          }
+        </div>
+      </div>
+      }
+
+      @case ('map_preview') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div class="panel-title">Kretanje turista</div>
+          <div class="panel-sub">Distribucija poseta po regionima</div>
+        </div>
+        <div class="panel-body">
+          @if (movements.length) {
+          <app-map [markers]="[]"
+                   [heatPoints]="movementHeatPoints"
+                   [centerLat]="43.0"
+                   [centerLng]="19.1"
+                   [zoom]="8"
+                   height="280px" />
+          <div class="heat-scale-legend">
+            <div class="heat-scale-bar" aria-hidden="true"></div>
+            <div class="heat-scale-labels">
+              <span>0 poseta</span>
+              <span>{{ movementMaxVisits }} poseta</span>
+            </div>
+          </div>
+          } @else {
+          <div class="state-msg">Nema podataka o kretanju.</div>
+          }
+        </div>
+      </div>
+      }
+
+      @case ('tourist_map') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div><div class="panel-title">Mapa lokacija</div><div class="panel-sub">Objavljene lokacije sa koordinatama</div></div>
+          <a routerLink="/admin/map-admin" class="panel-link">Puna mapa →</a>
+        </div>
+        <div class="panel-body">
+          @if (locationMarkers.length) {
+          <app-map [markers]="locationMarkers"
+                   [centerLat]="43.15"
+                   [centerLng]="19.10"
+                   [zoom]="9"
+                   height="320px" />
+          } @else {
+          <div class="state-msg">Nema lokacija sa koordinatama.</div>
+          }
+        </div>
+      </div>
+      }
+
+      @case ('tourist_preferences') {
+      <div class="panel widget">
+        <div class="panel-header"><div class="panel-title">Sklonosti turista</div><div class="panel-sub">Na osnovu pregleda lokacija</div></div>
+        <div class="panel-body">
+          @if (preferences.length === 0) {
+          <div class="state-msg">Nema pregleda.</div>
+          }
+          @for (p of preferences; track p.label) {
+          <div class="pref-item">
+            <div class="pref-header"><span class="pref-label">{{ p.label }}</span><span class="pref-pct">{{ p.pct }}%</span></div>
+            <div class="pref-bar"><div class="pref-fill" [style.width.%]="p.pct" [style.background]="p.color"></div></div>
+          </div>
+          }
+        </div>
+      </div>
+      }
+
+      @case ('city_breakdown') {
+      <div class="panel widget">
+        <div class="panel-header"><div class="panel-title">Po gradu</div><div class="panel-sub">Distribucija pregleda po regionima</div></div>
+        <div class="panel-body">
+          @if (cityBreakdown.length === 0) {
+          <div class="state-msg">Nema pregleda.</div>
+          }
+          @for (c of cityBreakdown; track c.label) {
+          <div class="pref-item">
+            <div class="pref-header"><span class="pref-label">{{ c.label }}</span><span class="pref-pct">{{ c.pct }}%</span></div>
+            <div class="pref-bar"><div class="pref-fill" [style.width.%]="c.pct" [style.background]="c.color"></div></div>
+          </div>
+          }
+        </div>
+      </div>
+      }
+
+      @case ('recent_reviews') {
+      <div class="panel widget">
+        <div class="panel-header">
+          <div><div class="panel-title">Nedavne recenzije</div><div class="panel-sub">Samo recenzije koje čekaju moderaciju</div></div>
+          <a routerLink="/admin/reviews" class="panel-link">Sve →</a>
+        </div>
+        <div class="panel-body">
+          @for (r of recentReviews; track r.id) {
+          <div class="review-row">
+            <div class="rev-av">{{ r.initials }}</div>
+            <div class="rev-body">
+              <div class="rev-name">{{ r.name }}</div>
+              <div class="rev-comment">{{ r.comment }}</div>
+              <div class="rev-entity">{{ r.entityName }}</div>
+            </div>
+            <div class="rev-right">
+              <div class="rev-stars">{{ r.stars }}</div>
+              <span class="badge" [class]="r.status === 'PENDING' ? 'badge-amber' : 'badge-green'">
+                {{ r.status === 'PENDING' ? '⏳' : '✅' }}
+              </span>
+            </div>
+          </div>
+          }
+          @if (recentReviews.length === 0) {
+          <div class="state-msg">Nema recenzija.</div>
+          }
+        </div>
+      </div>
+      }
+      }
+    </div>
+    }
+  </div>
+
+  @if (config.slots.length === 0) {
+  <div class="empty-dashboard">
+    <div class="empty-icon">📭</div>
+    <div class="empty-title">Dashboard je prazan</div>
+    <div class="empty-sub">Kliknite "Prilagodi" da dodate widgete.</div>
+    <button class="btn btn-primary" (click)="toggleCustomise(); openPicker()">＋ Dodaj widget</button>
+  </div>
+  }
+  }
+</div>
+
+@if (pickerOpen) {
+<div class="picker-backdrop" (click)="closePicker()"></div>
+<aside class="picker-drawer">
+  <div class="picker-header">
+    <div class="picker-title">Dodaj widget</div>
+    <button class="picker-close" (click)="closePicker()">×</button>
+  </div>
+  <div class="picker-body">
+    @if (availableToAdd.length === 0) {
+    <div class="picker-empty">Svi dostupni widgeti su već na dashboardu.</div>
+    }
+    @for (def of availableToAdd; track def.id) {
+    <div class="picker-item" (click)="addWidget(def)">
+      <div class="picker-icon">{{ def.icon }}</div>
+      <div class="picker-info">
+        <div class="picker-label">{{ def.label }}</div>
+        <div class="picker-desc">{{ def.description }}</div>
+      </div>
+      <div class="picker-add">＋</div>
+    </div>
+    }
+  </div>
+</aside>
+}

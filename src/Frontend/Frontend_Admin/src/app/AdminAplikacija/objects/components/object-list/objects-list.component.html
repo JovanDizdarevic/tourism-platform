@@ -1,0 +1,269 @@
+<div class="page-content">
+  <div class="stats-strip">
+    <div class="stat-chip clickable" [class.active-chip]="!activeStatusFilter" (click)="onStatusFilter('')">
+      <div class="num">{{ globalTotal }}</div>
+      <div class="lbl">Ukupno destinacija</div>
+    </div>
+    <div class="stat-chip clickable" [class.active-chip]="activeStatusFilter === 'active'" (click)="onStatusFilter('active')">
+      <div class="num" style="color:#15803d">{{ activeCount }}</div>
+      <div class="lbl">Aktivne</div>
+    </div>
+    <div class="stat-chip clickable" [class.active-chip]="activeStatusFilter === 'pending'" (click)="onStatusFilter('pending')">
+      <div class="num" style="color:#d97706">{{ pendingCount }}</div>
+      <div class="lbl">Na čekanju</div>
+      @if (pendingCount > 0) {
+      <div class="trend warn">⚠ Traži pregled</div>
+      }
+    </div>
+    <div class="stat-chip clickable" [class.active-chip]="activeStatusFilter === 'inactive'" (click)="onStatusFilter('inactive')">
+      <div class="num" style="color:#ef4444">{{ inactiveCount }}</div>
+      <div class="lbl">Neaktivne</div>
+    </div>
+  </div>
+
+  <div class="filter-tabs">
+    <button class="ftab" [class.active]="!req.category" (click)="onCategoryChange('')">
+      Sve
+    </button>
+    <button class="ftab" [class.active]="req.category === 'HOTEL'" (click)="onCategoryChange('HOTEL')">
+      🏨 Smeštaj
+    </button>
+    <button class="ftab" [class.active]="req.category === 'RESTAURANT'" (click)="onCategoryChange('RESTAURANT')">
+      🍽️ Restorani
+    </button>
+    <button class="ftab" [class.active]="req.category === 'CULTURAL'" (click)="onCategoryChange('CULTURAL')">
+      🏛️ Kulturni
+    </button>
+    <button class="ftab" [class.active]="req.category === 'MONUMENT'" (click)="onCategoryChange('MONUMENT')">
+      🗿 Spomenici
+    </button>
+    <button class="ftab" [class.active]="req.category === 'SPORT'" (click)="onCategoryChange('SPORT')">
+      ⚽ Sportski
+    </button>
+    <button class="ftab" [class.active]="req.category === 'CLUB'" (click)="onCategoryChange('CLUB')">
+      🎵 Klubovi
+    </button>
+    <button class="ftab" [class.active]="req.category === 'SHOP'" (click)="onCategoryChange('SHOP')">
+      🛍️ Prodavnice
+    </button>
+    <button class="ftab" [class.active]="req.category === 'NATURE'" (click)="onCategoryChange('NATURE')">
+      🌿 Atrakcije
+    </button>
+    <button class="ftab" [class.active]="req.category === 'OTHER'" (click)="onCategoryChange('OTHER')">
+      📍 Ostalo
+    </button>
+  </div>
+
+  <div class="filter-tabs">
+    <button class="ftab" [class.active]="!activeStatusFilter" (click)="onStatusFilter('')">
+      Svi statusi
+    </button>
+    <button class="ftab" [class.active]="activeStatusFilter === 'active'" (click)="onStatusFilter('active')">
+      ✅ Aktivne
+    </button>
+    <button class="ftab" [class.active]="activeStatusFilter === 'pending'" (click)="onStatusFilter('pending')">
+      ⏳ Na čekanju ({{ pendingCount }})
+    </button>
+    <button class="ftab" [class.active]="activeStatusFilter === 'inactive'" (click)="onStatusFilter('inactive')">
+      📦 Neaktivne
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input"
+             type="text"
+             placeholder="Pretraži lokacije po nazivu, opisu ili adresi..."
+             [value]="req.search ?? ''"
+             (input)="onSearch($any($event.target).value)" />
+    </div>
+
+    <select class="filter-select" [value]="req.country ?? ''" (change)="onCountryChange($any($event.target).value)">
+      <option value="">Sve drzave</option>
+      @for (country of countries; track country) {
+      <option [value]="country">{{ country }}</option>
+      }
+    </select>
+
+    <select class="filter-select" [value]="req.regionId ?? ''" (change)="onDestinationChange($any($event.target).value)">
+      <option value="">Svi regioni</option>
+      @for (r of filteredRegions; track r.regionId) {
+      <option [value]="r.regionId">{{ r.name }}</option>
+      }
+    </select>
+
+    <select class="filter-select" [value]="activeStatusFilter" (change)="onStatusFilter($any($event.target).value)">
+      <option value="">Svi statusi</option>
+      <option value="active">✅ Aktivna</option>
+      <option value="pending">⏳ Na čekanju</option>
+      <option value="inactive">❌ Neaktivna</option>
+    </select>
+
+    <select class="filter-select" [value]="activeSortValue" (change)="onSort($any($event.target).value)">
+      <option value="createdAt:desc">Sortiraj: Najnovije</option>
+      <option value="name:asc">Naziv A–Z</option>
+      <option value="averageRating:desc">Ocena ↓</option>
+      <option value="reviewCount:desc">Recenzije ↓</option>
+    </select>
+
+    <div class="spacer"></div>
+
+    <div class="btn-group">
+      <button class="btn btn-outline" (click)="printReport()">🖨️ Štampaj</button>
+      <button class="btn btn-outline" (click)="exportCsv()">📊 Izvezi CSV</button>
+      @if (canCreateObjects) {
+      <button class="btn btn-primary" (click)="goNew()">➕ Dodaj lokaciju</button>
+      }
+    </div>
+  </div>
+
+  @if (loading) {
+  <div class="state-msg">Učitavanje...</div>
+  } @else if (objects.length === 0) {
+  <div class="state-msg">Nema rezultata za zadatu pretragu.</div>
+  } @else {
+  <div class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Sve destinacije</div>
+        <div class="panel-sub">{{ total }} rezultata · stranica {{ req.page }} od {{ totalPages }}</div>
+      </div>
+      <div class="view-toggle">
+        <button class="view-btn active" title="Lista">☰</button>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th (click)="onSortCol('name')">Destinacija <span class="sort">↕</span></th>
+          <th>Kategorija</th>
+          <th>Region / GPS</th>
+          <th>Aktivnosti</th>
+          <th (click)="onSortCol('averageRating')">Ocena <span class="sort">↕</span></th>
+          <th>Status</th>
+          <th>Admin</th>
+          <th>Akcije</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (o of objects; track o.objectId) {
+        <tr (click)="goDetail(o)">
+          <td>
+            <div class="item-cell">
+              <div class="item-thumb">{{ categoryIcon(o.category) }}</div>
+              <div>
+                <div class="item-name">{{ o.name }}</div>
+                <div class="item-desc">{{ o.description | truncate:60 }}</div>
+                @if (o.activities && o.activities.length > 0) {
+                <div class="item-tags">
+                  @for (a of o.activities.slice(0, 3); track a.activityId) {
+                  <span class="tag tag-green">{{ a.name }}</span>
+                  }
+                  @if (o.activities.length > 3) {
+                  <span class="tag">+{{ o.activities.length - 3 }}</span>
+                  }
+                </div>
+                }
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="type-badge" [class]="typeBadgeClass(o.category)">
+              {{ categoryIcon(o.category) }} {{ categoryLabel(o.category) }}
+            </span>
+          </td>
+          <td>
+            <div style="font-weight:600;font-size:13px">{{ o.region?.name ?? o.destination?.name ?? o.proposedRegionName ?? '—' }}</div>
+            @if (o.latitude && o.longitude) {
+            <div style="font-size:11px;color:#6b7280">
+              {{ o.latitude.toFixed(4) }}° N, {{ o.longitude.toFixed(4) }}° E
+            </div>
+            }
+          </td>
+          <td>
+            <span style="font-weight:700;font-size:13px;color:#15803d">{{ o.activities?.length ?? 0 }}</span>
+            <span style="font-size:11px;color:#6b7280"> aktivnosti</span>
+          </td>
+          <td>
+            @if (o.averageRating) {
+            <div class="rating">
+              <span class="stars">{{ starString(o.averageRating) }}</span>
+              <span class="rating-val">{{ o.averageRating.toFixed(1) }}</span>
+            </div>
+            <div style="font-size:11px;color:#6b7280">{{ o.reviewCount ?? 0 }} recenzija</div>
+            } @else {
+            <span style="color:#9ca3af">—</span>
+            }
+          </td>
+          <td (click)="$event.stopPropagation()">
+            @if (objectStatus(o) === 'published') {
+            <span class="badge badge-green">✅ Aktivna</span>
+            } @else if (objectStatus(o) === 'draft') {
+            <span class="badge badge-amber">⏳ Na čekanju</span>
+            @if (canEditObject(o)) {
+            <div style="margin-top:6px;display:flex;gap:6px">
+              <button class="btn-icon approve-btn" title="Odobri" (click)="approve(o)">✅</button>
+              <button class="btn-icon danger" title="Odbij" (click)="reject(o)">❌</button>
+            </div>
+            }
+            } @else {
+            <span class="badge badge-gray">📦 Arhivirana</span>
+            }
+          </td>
+          <td style="font-size:12px;font-weight:600;color:#374151">
+            {{ ownerName(o) }}
+          </td>
+          <td (click)="$event.stopPropagation()">
+            <div class="actions">
+              <button class="btn-icon map-btn" title="Prikaži na mapi" (click)="goMap(o)">🗺️</button>
+              <button class="btn-icon" title="Detalji" (click)="goDetail(o)">👁️</button>
+              @if (canEditObject(o)) {
+              <button class="btn-icon" title="Izmeni" (click)="goEdit(o)">✏️</button>
+              <button class="btn-icon danger" title="Obriši" (click)="confirmDelete(o)">🗑️</button>
+              }
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="pagination">
+  <div class="pg-info">Prikazano {{ pageStart }}–{{ pageEnd }} od {{ total }} destinacija</div>
+      <div class="pg-btns">
+        <button class="pg-btn" [disabled]="req.page === 1" (click)="onPage(req.page - 1)">←</button>
+        @for (p of pageNumbers; track p) {
+        <button class="pg-btn" [class.active]="p === req.page" (click)="onPage(p)">{{ p }}</button>
+        }
+        <button class="pg-btn" [disabled]="req.page === totalPages" (click)="onPage(req.page + 1)">→</button>
+      </div>
+    </div>
+  </div>
+  }
+</div>
+
+<app-confirm-dialog [visible]="!!deleteTarget"
+                    title="Obriši lokaciju"
+                    [message]="'Da li ste sigurni da želite da obrišete &quot;' + (deleteTarget?.name ?? '') + '&quot;?'"
+                    confirmLabel="Obriši"
+                    [danger]="true"
+                    (confirmed)="doDelete()"
+                    (cancelled)="cancelDelete()" />
+
+<app-confirm-dialog [visible]="!!approveTarget"
+                    title="Odobri lokaciju"
+                    [message]="'Odobrite lokaciju &quot;' + (approveTarget?.name ?? '') + '&quot;? Biće vidljiva turistima.'"
+                    confirmLabel="Odobri"
+                    [danger]="false"
+                    (confirmed)="doApprove()"
+                    (cancelled)="cancelApprove()" />
+
+<app-confirm-dialog [visible]="!!rejectTarget"
+                    title="Odbij lokaciju"
+                    [message]="'Odbijte lokaciju &quot;' + (rejectTarget?.name ?? '') + '&quot;? Biće arhivirana.'"
+                    confirmLabel="Odbij"
+                    [danger]="true"
+                    (confirmed)="doReject()"
+                    (cancelled)="cancelReject()" />

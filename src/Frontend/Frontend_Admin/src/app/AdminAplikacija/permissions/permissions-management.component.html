@@ -1,0 +1,133 @@
+<div class="page-content">
+
+  <div class="page-intro">
+    <div class="page-intro-title">Upravljanje dozvolama</div>
+    <div class="page-intro-sub">Odaberite korisnika i podesite dozvole</div>
+  </div>
+
+  <div class="perm-layout">
+
+    <!-- ── COL 1: User selection ──────────────────────────────────────── -->
+    <div class="perm-panel">
+      <div class="perm-panel-header">
+        <span>1. Korisnik</span>
+        <div class="step-badge">1</div>
+      </div>
+      <div class="perm-panel-body">
+        <div class="user-search-wrap">
+          <span class="user-search-icon">🔍</span>
+          <input class="user-search-input"
+                 type="text"
+                 placeholder="Pretraži admina…"
+                 [(ngModel)]="userSearch" />
+        </div>
+
+        @for (u of filteredUsers; track u.userId) {
+        <div class="user-select-item"
+             [class.selected]="selectedUser?.userId === u.userId"
+             (click)="selectUser(u)">
+          <div class="user-av-sm" [style.background]="avatarBg(u.fullName)" [style.color]="avatarColor(u.fullName)">
+            {{ initials(u.fullName) }}
+          </div>
+          <div>
+            <div class="user-nm">{{ u.fullName }}</div>
+            <div class="user-sc">{{ u.organization?.name ?? 'Fizičko lice' }} · {{ permCount(u) }} dozvola</div>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+
+    <!-- ── COL 2: Permissions ─────────────────────────────────────────── -->
+    <div class="perm-panel">
+      <div class="perm-panel-header">
+        <span>2. Dozvole{{ selectedUser ? ' — ' + selectedUser.fullName : '' }}</span>
+        <div class="step-badge">2</div>
+      </div>
+      <div class="perm-panel-body">
+
+        @if (!selectedUser) {
+        <div class="empty-hint">← Odaberite admina</div>
+        } @else if (permLoading) {
+        <div class="empty-hint">Učitavanje dozvola…</div>
+        } @else {
+
+        <div class="perm-bulk-actions">
+          <button class="btn-outline-sm" (click)="grantAll()">✓ Sve</button>
+          <button class="btn-outline-sm" (click)="revokeAll()">✗ Ništa</button>
+        </div>
+
+        <div class="scope-box">
+          <label class="preset-label">Scope dozvola</label>
+          <select class="preset-select" [ngModel]="selectedRegionId ?? ''" (ngModelChange)="onScopeChange($event)">
+            <option value="">Globalno - svi regioni</option>
+            @for (region of regions; track region.regionId) {
+            <option [value]="region.regionId">{{ region.name }}</option>
+            }
+          </select>
+          <div class="preset-desc">
+            Toggle menja dozvole samo za izabrani scope: {{ scopeLabel(selectedRegionId) }}.
+          </div>
+        </div>
+
+        <div class="preset-box">
+          <label class="preset-label">Preset dozvola</label>
+          <select class="preset-select" [(ngModel)]="selectedPresetId" (ngModelChange)="applyPreset($event)">
+            <option value="">Izaberite najcesci tip admina</option>
+            @for (preset of permissionPresets; track preset.id) {
+            <option [value]="preset.id">{{ presetLabel(preset) }}</option>
+            }
+          </select>
+          @if (selectedPresetId) {
+          <div class="preset-desc">
+            {{ selectedPresetDescription }}
+          </div>
+          }
+        </div>
+
+        @for (perm of allPermissions; track perm.code) {
+        <div class="perm-toggle-row">
+          <div>
+            <div class="perm-key">{{ permissionLabel(perm) }}</div>
+            <div class="perm-desc">{{ permissionDescription(perm) }}</div>
+            <div class="perm-scope">{{ permissionScopeSummary(perm.code) }}</div>
+          </div>
+          <button class="toggle"
+                  [class.on]="hasPermission(perm.code)"
+                  [class.off]="!hasPermission(perm.code)"
+                  (click)="togglePermission(perm.code)"
+                  [attr.aria-label]="(hasPermission(perm.code) ? 'Ukloni' : 'Dodaj') + ' dozvolu ' + perm.code"
+                  [attr.aria-pressed]="hasPermission(perm.code)">
+          </button>
+        </div>
+        }
+
+        @if (saveMsg) {
+        <div class="save-msg" [class.save-msg-error]="toastType === 'error'">{{ saveMsg }}</div>
+        }
+
+        }
+      </div>
+    </div>
+
+    <!-- ── COL 3: Change log ───────────────────────────────────────────── -->
+    <div class="perm-panel">
+      <div class="perm-panel-header">
+        <span>Log izmena dozvola</span>
+      </div>
+      <div class="perm-panel-body">
+        @for (entry of changeLog; track $index) {
+        <div class="log-entry">
+          <div class="log-action" [class]="entry.type">{{ entry.label }}</div>
+          <div class="log-detail">
+            <strong>{{ entry.user }}</strong> → {{ entry.perm }}
+          </div>
+          <div class="log-meta">{{ entry.entity }} · {{ entry.time }}</div>
+        </div>
+        }
+      </div>
+    </div>
+
+  </div>
+
+</div>

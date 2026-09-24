@@ -1,0 +1,632 @@
+:host {
+  display: block;
+}
+
+.planner-panel {
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+  pointer-events: auto;
+}
+
+.planner-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.planner-header h3 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--gray-900);
+}
+
+.planner-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--green-600);
+}
+
+.planner-subtitle {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--gray-500);
+}
+
+.planner-controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.travel-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  background: var(--gray-100);
+  padding: 4px;
+  border-radius: 999px;
+  gap: 4px;
+}
+
+.travel-mode-switch button,
+.planner-actions button,
+.scenic-toggle {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.travel-mode-switch button {
+  background: transparent;
+  color: var(--gray-500);
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.travel-mode-switch button.active {
+  background: #fff;
+  color: var(--gray-900);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.scenic-toggle {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.scenic-toggle.active {
+  background: #dbeafe;
+}
+
+.planner-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.summary-card {
+  background: linear-gradient(180deg, #f8fafc, #f1f5f9);
+  border-radius: 16px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.summary-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gray-400);
+  margin-bottom: 6px;
+}
+
+.summary-card strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gray-900);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.planner-message {
+  margin-top: 14px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.planner-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gray-500);
+}
+
+.planner-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #dcfce7;
+  border-top-color: #22c55e;
+  border-radius: 50%;
+  animation: trip-planner-spin 0.8s linear infinite;
+}
+
+@keyframes trip-planner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── ROUTE BUILDER (From / Stops / To) ───────────────────────── */
+.route-builder {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.route-rows {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Dotted connector line running through the rail icons */
+.rail-line {
+  position: absolute;
+  pointer-events: none;
+  left: 11px;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  background-image: radial-gradient(circle, var(--gray-300) 1px, transparent 1px);
+  background-size: 2px 6px;
+  background-repeat: repeat-y;
+}
+
+.route-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rail-icon {
+  position: relative;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--planner-bg, #fff);
+  border-radius: 50%;
+}
+
+.from-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--info);
+  background: #fff;
+}
+
+.to-pin {
+  color: var(--danger);
+}
+
+.stop-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--green-500);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.16);
+}
+
+.route-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-family: inherit;
+}
+
+.route-field-static {
+  background: var(--gray-100);
+  color: var(--gray-600);
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.route-field-button {
+  background: var(--gray-100);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.route-field-button:hover {
+  border-color: var(--green-500);
+  background: var(--green-50);
+}
+
+.route-field-active {
+  border-color: var(--green-500) !important;
+  background: var(--green-50) !important;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
+}
+
+.route-field-placeholder-text {
+  color: var(--gray-400);
+  font-weight: 700;
+}
+
+.route-field-add-stop {
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.add-stop-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--gray-300);
+  color: var(--gray-400);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.from-number {
+  background: var(--info);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+}
+
+.route-field-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--gray-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.route-field-meta {
+  font-size: 11px;
+  color: var(--gray-400);
+  text-transform: capitalize;
+}
+
+.route-field-destination .route-field-title {
+  color: var(--gray-900);
+}
+
+.route-field-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.route-field-actions button {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: none;
+  background: var(--gray-100);
+  color: var(--gray-600);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.route-field-actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.route-field-actions button.danger {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+/* Swap From/To button */
+.swap-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-top: 46px;
+  border-radius: 50%;
+  border: 1px solid var(--gray-200);
+  background: var(--gray-100);
+  color: var(--gray-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.route-builder-has-from-override .swap-btn {
+  margin-top: 58px;
+}
+
+.swap-btn:hover {
+  border-color: var(--green-500);
+  color: var(--green-600);
+  background: var(--green-50);
+}
+
+/* ── PLANNER ACTIONS ─────────────────────────────────────────── */
+.planner-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Shared base for all action buttons */
+.planner-actions button,
+.action-navigate,
+.action-secondary,
+.action-tertiary,
+.action-clear {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 14px;
+  transition: opacity 0.15s, background 0.15s;
+}
+.planner-actions button:disabled,
+.action-tertiary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Navigate — hero green button */
+.action-navigate {
+  width: 100%;
+  padding: 14px 18px;
+  background: var(--green-500, #22c55e);
+  color: #fff;
+  font-size: 15px;
+  /* Use filter:drop-shadow so it doesn't clip within the flex container */
+  filter: drop-shadow(0 4px 8px rgba(34, 197, 94, 0.4));
+  margin-bottom: 2px; /* breathing room so the shadow isn't flush with the row below */
+}
+.action-navigate:hover { opacity: 0.9; }
+.action-navigate svg { flex-shrink: 0; }
+
+/* Row wrapper for secondary / tertiary pairs */
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Secondary buttons (Optimize + Save) */
+.action-secondary {
+  padding: 11px 10px;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 13px;
+  border: 1px solid #bbf7d0;
+}
+.action-secondary:hover { background: #dcfce7; }
+
+/* Save gets a slightly stronger accent */
+.action-save {
+  background: #dcfce7;
+  border-color: #86efac;
+}
+.action-save:hover { background: #bbf7d0; }
+
+/* Tertiary buttons (Calendar + Share) */
+.action-tertiary {
+  padding: 10px 8px;
+  background: #f8fafc;
+  color: var(--gray-600, #475569);
+  font-size: 13px;
+  border: 1px solid var(--gray-200, #e2e8f0);
+}
+.action-tertiary:hover:not(:disabled) { background: #f1f5f9; }
+
+/* Clear route — subtle danger */
+.action-clear {
+  width: 100%;
+  padding: 9px 0;
+  background: #fff1f2;
+  color: #ef4444;
+  font-size: 13px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  font-weight: 500;
+  margin-top: 2px;
+}
+.action-clear:hover { background: #fee2e2; }
+
+:host-context(html[data-theme='dark']) .planner-panel {
+  background: #1f2937;
+  border: 1px solid #334155;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.34);
+  --planner-bg: #1f2937;
+}
+
+:host-context(html[data-theme='dark']) .planner-header h3,
+:host-context(html[data-theme='dark']) .summary-card strong,
+:host-context(html[data-theme='dark']) .route-field-title {
+  color: #f8fafc;
+}
+
+:host-context(html[data-theme='dark']) .planner-subtitle,
+:host-context(html[data-theme='dark']) .route-field-meta,
+:host-context(html[data-theme='dark']) .summary-kicker,
+:host-context(html[data-theme='dark']) .planner-loading {
+  color: #94a3b8;
+}
+
+:host-context(html[data-theme='dark']) .travel-mode-switch {
+  background: #111827;
+  border: 1px solid #334155;
+}
+
+:host-context(html[data-theme='dark']) .travel-mode-switch button {
+  color: #cbd5e1;
+}
+
+:host-context(html[data-theme='dark']) .travel-mode-switch button.active {
+  background: #14532d;
+  color: #dcfce7;
+  border: 1px solid rgba(34, 197, 94, 0.42);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.25);
+}
+
+:host-context(html[data-theme='dark']) .scenic-toggle {
+  background: #172554;
+  color: #dbeafe;
+}
+
+:host-context(html[data-theme='dark']) .scenic-toggle.active {
+  background: #1e3a8a;
+  color: #dbeafe;
+}
+
+:host-context(html[data-theme='dark']) .summary-card,
+:host-context(html[data-theme='dark']) .route-field-static,
+:host-context(html[data-theme='dark']) .route-field-button {
+  background: #111827;
+  border: 1px solid #334155;
+}
+
+:host-context(html[data-theme='dark']) .route-field-static {
+  color: #cbd5e1;
+  border-color: transparent;
+}
+
+:host-context(html[data-theme='dark']) .route-field-button:hover {
+  border-color: var(--green-500);
+  background: color-mix(in srgb, var(--green-500, #22c55e) 14%, #111827);
+}
+
+:host-context(html[data-theme='dark']) .route-field-active {
+  border-color: var(--green-500) !important;
+  background: color-mix(in srgb, var(--green-500, #22c55e) 18%, #111827) !important;
+}
+
+:host-context(html[data-theme='dark']) .route-field-placeholder-text {
+  color: #64748b;
+}
+
+:host-context(html[data-theme='dark']) .add-stop-icon {
+  border-color: #475569;
+  color: #64748b;
+}
+
+:host-context(html[data-theme='dark']) .rail-line {
+  background-image: radial-gradient(circle, #475569 1px, transparent 1px);
+}
+
+:host-context(html[data-theme='dark']) .from-dot {
+  background: #1f2937;
+  border-color: #60a5fa;
+}
+
+:host-context(html[data-theme='dark']) .planner-message {
+  background: #172554;
+  border-color: #1d4ed8;
+  color: #bfdbfe;
+}
+
+:host-context(html[data-theme='dark']) .stop-number {
+  background: var(--green-500);
+  color: #fff;
+}
+
+:host-context(html[data-theme='dark']) .route-field-actions button,
+:host-context(html[data-theme='dark']) .swap-btn {
+  background: #1f2937;
+  color: #e5edf6;
+  border: 1px solid #334155;
+}
+
+:host-context(html[data-theme='dark']) .swap-btn:hover {
+  border-color: var(--green-500);
+  color: var(--green-500);
+}
+
+:host-context(html[data-theme='dark']) .route-field-actions button.danger,
+:host-context(html[data-theme='dark']) .planner-actions button.danger {
+  background: #451a1a;
+  color: #fecaca;
+  border-color: #7f1d1d;
+}
+
+:host-context(html[data-theme='dark']) .action-row {
+  background: transparent !important;
+}
+
+:host-context(html[data-theme='dark']) .action-secondary {
+  background: color-mix(in srgb, var(--green-500, #22c55e) 16%, #111827);
+  border-color: color-mix(in srgb, var(--green-500, #22c55e) 42%, #334155);
+  color: var(--green-500, #22c55e);
+}
+
+:host-context(html[data-theme='dark']) .action-save {
+  background: color-mix(in srgb, var(--green-500, #22c55e) 22%, #111827);
+  border-color: color-mix(in srgb, var(--green-500, #22c55e) 58%, #334155);
+  color: #fff;
+}
+
+:host-context(html[data-theme='dark']) .action-tertiary {
+  background: #111827;
+  border-color: #334155;
+  color: #e5edf6;
+}
+
+:host-context(html[data-theme='dark']) .action-clear {
+  background: #451a1a;
+  border-color: #7f1d1d;
+  color: #fecaca;
+}
+
+:host-context(html[data-theme='dark']) .action-navigate {
+  background: var(--green-500, #22c55e);
+  color: #fff;
+  filter: none;
+}
+
+:host-context(html[data-theme='dark']) .action-navigate:hover {
+  background: var(--green-500, #22c55e);
+  opacity: 0.9;
+}

@@ -1,0 +1,61 @@
+@if (media.length === 0) {
+<div class="placeholder">
+  <div class="no-media-text">📷 Nema slika</div>
+</div>
+} @else {
+<div class="gallery">
+
+  <!-- Glavna slika -->
+  <div class="main-wrap">
+    @if (isValidUrl(current!.url)) {
+    <img class="main-img"
+         [src]="current!.url"
+         [alt]="current!.caption ?? 'Slika'"
+         (error)="onImgError($event)"
+         (click)="openLightbox()" />
+    } @else {
+    <div class="img-placeholder">📷 Slika nije dostupna<br /><small>{{ current!.url }}</small></div>
+    }
+    @if (media.length > 1) {
+    <button class="nav prev" (click)="prev()">&#8592;</button>
+    <button class="nav next" (click)="next()">&#8594;</button>
+    }
+    @if (current!.caption) {
+    <div class="caption">{{ current!.caption }}</div>
+    }
+  </div>
+
+  <!-- Thumbnailovi -->
+  @if (media.length > 1) {
+  <div class="thumbs">
+    @for (item of media; track item.mediaId; let i = $index) {
+    <img class="thumb"
+         [class.active]="i === active"
+         [src]="item.url"
+         [alt]="item.caption ?? 'Slika ' + (i + 1)"
+         (error)="onImgError($event)"
+         (click)="select(i)" />
+    }
+  </div>
+  }
+</div>
+}
+
+<!-- Lightbox -->
+@if (lightboxOpen) {
+<div class="lightbox-overlay" (click)="closeLightbox()">
+  <div class="lightbox-inner" (click)="$event.stopPropagation()">
+    <button class="lb-close" (click)="closeLightbox()">&#10005;</button>
+    @if (media.length > 1) {
+    <button class="lb-nav lb-prev" (click)="prev()">&#8592;</button>
+    }
+    <img class="lb-img"
+         [src]="current!.url"
+         [alt]="current!.caption ?? 'Slika'"
+         (error)="onImgError($event)" />
+    @if (media.length > 1) {
+    <button class="lb-nav lb-next" (click)="next()">&#8594;</button>
+    }
+  </div>
+</div>
+}

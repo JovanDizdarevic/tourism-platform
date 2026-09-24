@@ -1,0 +1,383 @@
+<div class="details-container">
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px 20px;gap:16px;color:var(--gray-500,#64748b);grid-column:1/-1;">
+    <div style="width:40px;height:40px;border:3px solid #dcfce7;border-top-color:#22c55e;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+    <span style="font-size:14px;font-weight:500;">Loading...</span>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="errorMessage && !isLoading" style="padding:40px 20px;text-align:center;grid-column:1/-1;">
+    <p style="color:#ef4444;font-size:14px;margin-bottom:16px;">{{ errorMessage }}</p>
+    <button (click)="goBack()" style="background:#f1f5f9;border:none;padding:10px 20px;border-radius:10px;cursor:pointer;font-weight:600;">← Go back</button>
+  </div>
+
+  <!-- Content -->
+  <ng-container *ngIf="location && !isLoading">
+
+    <!-- HERO -->
+    <div class="hero-section">
+      <div class="hero-image-stage" aria-hidden="true"
+        (touchstart)="onTouchStart($event)"
+        (touchend)="onTouchEnd($event)"
+        (click)="openLightbox(currentImageIndex)"
+        style="cursor:pointer;">
+        <img
+          *ngIf="!images.length"
+          src="assets/placeholder.jpg"
+          alt=""
+          class="hero-image active">
+        <img
+          *ngFor="let img of images; let i = index"
+          [src]="img"
+          alt=""
+          class="hero-image"
+          [class.active]="i === currentImageIndex">
+      </div>
+      <div class="hero-gradient"></div>
+      <button *ngIf="images.length > 1" class="hero-nav-btn left" (click)="prevImage(); $event.stopPropagation()" aria-label="Previous image">
+        <svg viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+      </button>
+      <button *ngIf="images.length > 1" class="hero-nav-btn right" (click)="nextImage(); $event.stopPropagation()" aria-label="Next image">
+        <svg viewBox="0 0 24 24"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+      </button>
+      <button class="share-btn" (click)="shareLocation(); $event.stopPropagation()" aria-label="Share">
+        <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
+      </button>
+      <!-- Sliding dash indicator -->
+      <div *ngIf="images.length > 1" class="hero-dot-indicator">
+        <span
+          *ngFor="let dot of visibleDotWindow; let i = index"
+          class="hero-dot"
+          [class.hero-dot-active]="dot === currentImageIndex">
+        </span>
+      </div>
+      <!-- Back i Share su OVDJE unutar hero, ali na desktopu ih CSS pomjera u hero-ui-layer -->
+      <button class="back-btn" (click)="goBack()">
+        <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      </button>
+    </div>
+
+    <!-- Desktop overlay: back + share + dots pozicionirani iznad hero, unutar grid kolone 1 -->
+    <div class="hero-ui-layer">
+      <button class="back-btn-ui" (click)="goBack()">
+        <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+      </button>
+      <button class="share-btn-ui" (click)="shareLocation()">
+        <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
+      </button>
+    </div>
+
+    <!-- Lightbox overlay -->
+    <div *ngIf="lightboxOpen" class="lightbox-overlay" (click)="closeLightbox()">
+      <button class="lightbox-close" (click)="closeLightbox()" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+      <button class="lightbox-nav left" (click)="lightboxPrev($event)" aria-label="Previous">
+        <svg viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+      </button>
+      <div class="lightbox-img-wrap" (click)="$event.stopPropagation()">
+        <img [src]="images[lightboxIndex]" class="lightbox-img" alt="">
+      </div>
+      <button class="lightbox-nav right" (click)="lightboxNext($event)" aria-label="Next">
+        <svg viewBox="0 0 24 24"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>
+      </button>
+      <div class="lightbox-counter">{{ lightboxIndex + 1 }} / {{ images.length }}</div>
+    </div>
+
+    <div class="content-card">
+
+      <!-- Badges -->
+      <div class="badges">
+        <span class="badge category">
+          <span class="dot"></span>{{ formatPostType(location.postType) }}
+        </span>
+        <span class="badge open-badge" [class.open]="isCurrentlyOpen" [class.closed]="!isCurrentlyOpen" *ngIf="location.openingHours">
+          {{ isCurrentlyOpen ? 'Open now' : 'Closed' }}
+        </span>
+        <span class="badge rating">
+          <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+          {{ location.avgRating != null ? (location.avgRating | number:'1.1-1') : '0.0' }}
+          <span class="review-count">({{ location.reviewCount }})</span>
+        </span>
+      </div>
+
+      <!-- Title + Directions -->
+      <div class="title-row">
+        <h1>{{ location.title }}</h1>
+        <button class="directions-btn" (click)="getDirections()">
+          <svg viewBox="0 0 24 24"><path d="M21.71 11.29l-9-9a1 1 0 0 0-1.42 0l-9 9a1 1 0 0 0 0 1.42l9 9a1 1 0 0 0 1.42 0l9-9a1 1 0 0 0 0-1.42zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>
+          Directions
+        </button>
+      </div>
+
+      <!-- Address -->
+      <p class="address" *ngIf="location.address || location.regionName">
+        <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        <span class="address-text" [title]="location.address || location.regionName">{{ displayAddress }}</span>
+        <span *ngIf="distanceKm !== null" class="distance-pill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 4.17 4.55 9.92 6.25 11.84a1 1 0 0 0 1.5 0C14.45 18.92 19 13.17 19 9c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+          <span>{{ distanceKm }} km away</span>
+        </span>
+      </p>
+
+      <!-- Stats -->
+      <div style="display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
+        <span style="display:flex;align-items:center;gap:5px;font-size:13px;color:#64748b;">
+          <svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:#94a3b8;flex-shrink:0;"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+          {{ location.viewCount }} views
+        </span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:13px;color:#64748b;">
+          <svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:#ef4444;flex-shrink:0;"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          {{ location.likeCount }} likes
+        </span>
+        <span style="display:flex;align-items:center;gap:5px;font-size:13px;color:#64748b;">
+          <svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:#16a34a;flex-shrink:0;"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+          {{ location.saveCount }} saved
+        </span>
+      </div>
+
+      <!-- Action buttons — 2-column grid: stable layout regardless of translation length -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;">
+        <button (click)="onLike()"
+          [style.background]="location.isLiked ? '#fef2f2' : '#f8fafc'"
+          [style.color]="location.isLiked ? '#dc2626' : '#475569'"
+          [style.border]="location.isLiked ? '1.5px solid #fecaca' : '1.5px solid #e2e8f0'"
+          style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:100px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;white-space:nowrap;overflow:hidden;min-width:0;">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;flex-shrink:0;"
+            [attr.fill]="location.isLiked ? '#ef4444' : 'none'"
+            [attr.stroke]="location.isLiked ? '#ef4444' : 'currentColor'"
+            stroke-width="2">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          {{ location.isLiked ? 'Liked' : 'Like' }}
+        </button>
+
+        <button (click)="onSave()"
+          [style.background]="$any(location).isSaved ? '#eff6ff' : '#f8fafc'"
+          [style.color]="$any(location).isSaved ? '#1d4ed8' : '#475569'"
+          [style.border]="$any(location).isSaved ? '1.5px solid #bfdbfe' : '1.5px solid #e2e8f0'"
+          style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:100px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;white-space:nowrap;overflow:hidden;min-width:0;">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;flex-shrink:0;"
+            [attr.fill]="$any(location).isSaved ? '#3b82f6' : 'none'"
+            [attr.stroke]="$any(location).isSaved ? '#3b82f6' : 'currentColor'"
+            stroke-width="2">
+            <path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+          </svg>
+          {{ $any(location).isSaved ? 'Saved' : 'Save' }}
+        </button>
+
+        <button (click)="addToRoutePlanner()"
+          style="display:flex;align-items:center;justify-content:center;gap:6px;background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;padding:10px 14px;border-radius:100px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;white-space:nowrap;overflow:hidden;min-width:0;">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:#1d4ed8;flex-shrink:0;"><path d="M14 6V4h5v5h-2V7.41l-4.29 4.3-1.42-1.42L15.59 6H14zm-4 0a4 4 0 0 1 0 8H8v4h2a4 4 0 0 1 0 8H4v-2h6a2 2 0 0 0 0-4H6v-8h4a2 2 0 0 0 0-4H4V6h6z"/></svg>
+          Add stop
+        </button>
+
+        <!-- Calendar button — available for all location types -->
+        <button *ngIf="location.externalUrl" (click)="openExternalLink()"
+          style="display:flex;align-items:center;justify-content:center;gap:6px;background:#eef2ff;color:#4338ca;border:1.5px solid #c7d2fe;padding:10px 14px;border-radius:100px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;white-space:nowrap;overflow:hidden;min-width:0;">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:#4338ca;flex-shrink:0;"><path d="M14 3h7v7h-2V6.41l-9.29 9.3-1.42-1.42 9.3-9.29H14V3zM5 5h6v2H7v10h10v-4h2v6H5V5z"/></svg>
+          {{ externalActionLabel }}
+        </button>
+
+        <button (click)="openCalendarScheduler()"
+          style="display:flex;align-items:center;justify-content:center;gap:6px;background:#fdf4ff;color:#7e22ce;border:1.5px solid #e9d5ff;padding:10px 14px;border-radius:100px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;white-space:nowrap;overflow:hidden;min-width:0;">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:#7e22ce;flex-shrink:0;"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+          Add to Calendar
+        </button>
+      </div>
+
+      <!-- Feedback toasts -->
+      <div *ngIf="likeMessage" class="detail-toast toast-success">{{ likeMessage }}</div>
+      <div *ngIf="saveMessage" class="detail-toast toast-info">{{ saveMessage }}</div>
+      <div *ngIf="actionErrorMessage" class="detail-toast toast-error">{{ actionErrorMessage }}</div>
+      <div *ngIf="calendarMessage" class="detail-toast toast-calendar">{{ calendarMessage }}</div>
+      <div *ngIf="reviewSuccess" class="detail-toast toast-success">{{ reviewSuccess }}</div>
+
+      <div class="section-divider"></div>
+
+      <!-- About -->
+      <section class="about" *ngIf="location.description">
+        <h3>About</h3>
+        <p>
+          {{ showFullDescription ? location.description : descriptionPreview }}<span *ngIf="!showFullDescription && isDescriptionTruncated">...</span>
+        </p>
+        <button *ngIf="isDescriptionTruncated" class="read-more" (click)="toggleDescription()">
+          {{ showFullDescription ? 'View less' : 'View more...' }}
+        </button>
+      </section>
+
+      <section class="activities-section" *ngIf="tagItems.length > 0">
+        <div class="section-header compact">
+          <h3>Tags</h3>
+        </div>
+        <div class="tag-group" *ngIf="amenityItems.length > 0">
+          <h4>Amenities</h4>
+          <div class="activity-list">
+            <button
+              class="activity-item"
+              type="button"
+              *ngFor="let amenity of amenityItems"
+              (click)="openActivity(amenity)">
+              <span class="activity-item-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2 4 5v6c0 5.05 3.41 9.76 8 11 4.59-1.24 8-5.95 8-11V5l-8-3zm3.7 7.3-4.4 4.4-2-2-1.4 1.4 3.4 3.4 5.8-5.8-1.4-1.4z"/>
+                </svg>
+              </span>
+              <span class="activity-item-name">{{ translateTagLabel(amenity.name) }}</span>
+              <svg class="activity-item-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="tag-group" *ngIf="activityItems.length > 0">
+          <h4>Activities</h4>
+          <div class="activity-list">
+            <button
+              class="activity-item"
+              type="button"
+              *ngFor="let activity of activityItems"
+              (click)="openActivity(activity)">
+              <span class="activity-item-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M13.5 5.5A2.5 2.5 0 1 0 11 3a2.5 2.5 0 0 0 2.5 2.5zm-3.64 15.3 1.23-5.13 2.35 2.23V22h2v-5.27l-2.27-2.18.63-3.06a5.94 5.94 0 0 0 4.7 2.28v-2a3.97 3.97 0 0 1-3.37-1.87l-1-1.58a2 2 0 0 0-2.47-.78L7 9.5V14h2v-3.14l1.54-.56-1.48 6.17L4.8 15.6l-.4 1.96 5.46 1.24z"/>
+                </svg>
+              </span>
+              <span class="activity-item-name">{{ translateTagLabel(activity.name) }}</span>
+              <svg class="activity-item-arrow" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="section-divider" *ngIf="tagItems.length > 0"></div>
+
+      <!-- Info Grid -->
+      <div class="info-grid">
+        <!-- Working Hours (compact: today only) -->
+        <div class="info-item" *ngIf="location.openingHours">
+          <span class="item-icon time-bg">
+            <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>
+          </span>
+          <div class="info-text">
+            <label>HOURS TODAY</label>
+            <strong [class.text-open]="isCurrentlyOpen" [class.text-closed]="!isCurrentlyOpen">
+              {{ isCurrentlyOpen ? 'Open' : 'Closed' }}
+            </strong>
+            <button class="see-hours-btn" (click)="showAllHours = !showAllHours">
+              {{ showAllHours ? 'Hide schedule ▲' : 'Full schedule ▼' }}
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Full hours schedule (expandable) -->
+      <div *ngIf="showAllHours && location.openingHours" class="hours-schedule">
+        <div class="hours-table">
+          <ng-container *ngFor="let row of parseOpeningHours(location.openingHours)">
+            <span class="hours-day">{{ row.day }}</span>
+            <span class="hours-time" [class.hours-closed]="row.hours === 'closed'">{{ row.hours }}</span>
+          </ng-container>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <!-- Mini mapa -->
+      <section class="detail-map-section" *ngIf="locationLat && locationLng">
+        <h3>Location</h3>
+        <div id="detail-map" class="detail-map-container"></div>
+        <a class="detail-map-link" (click)="openOnMap()">View on map →</a>
+      </section>
+
+      <div class="section-divider" *ngIf="locationLat && locationLng"></div>
+
+      <!-- Reviews -->
+      <section>
+        <div class="section-header">
+          <h3>Reviews ({{ location.reviewCount }})</h3>
+          <!-- Logged in + not yet reviewed -->
+          <button class="see-all" *ngIf="authService.isLoggedIn && !hasReviewed" (click)="showReviewForm = !showReviewForm">
+            {{ showReviewForm ? 'Cancel' : '+ Add review' }}
+          </button>
+          <!-- Logged in + already reviewed -->
+          <span *ngIf="authService.isLoggedIn && hasReviewed && myReviewStatus === 'PENDING'"
+            style="font-size:12px;color:#d97706;font-weight:700;background:#fffbeb;border:1px solid #fde68a;padding:4px 10px;border-radius:20px;">
+            Review pending
+          </span>
+          <span *ngIf="authService.isLoggedIn && hasReviewed && myReviewStatus !== 'PENDING'"
+            style="font-size:12px;color:#22c55e;font-weight:700;background:#f0fdf4;border:1px solid #bbf7d0;padding:4px 10px;border-radius:20px;">
+            ✓ Reviewed
+          </span>
+          <!-- Guest -->
+          <button *ngIf="!authService.isLoggedIn"
+            (click)="goToLogin()"
+            style="font-size:13px;color:#16a34a;font-weight:700;background:none;border:none;cursor:pointer;font-family:inherit;">
+            Login to review
+          </button>
+        </div>
+
+        <!-- Review form -->
+        <div *ngIf="showReviewForm && authService.isLoggedIn" class="review-form-card">
+          <div *ngIf="reviewError" class="review-form-error">{{ reviewError }}</div>
+          <label class="review-form-label">Rating</label>
+          <div class="review-stars-input">
+            <button *ngFor="let s of [1,2,3,4,5]" type="button" (click)="newRating = s"
+              style="background:none;border:none;font-size:28px;cursor:pointer;line-height:1;transition:transform 0.1s;"
+              [style.color]="s <= newRating ? '#f59e0b' : '#e2e8f0'">★</button>
+          </div>
+          <label class="review-form-label">Comment (optional)</label>
+          <textarea [(ngModel)]="newComment" rows="3" maxlength="1000" placeholder="Share your experience..."
+            class="review-form-textarea"></textarea>
+          <div class="review-form-footer">
+            <small>{{ newComment.length }}/1000</small>
+            <button (click)="submitReview()" [disabled]="isSubmittingReview"
+              style="background:#22c55e;color:#fff;border:none;padding:11px 24px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:700;font-family:inherit;">
+              {{ isSubmittingReview ? 'Submitting...' : 'Submit review' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- No reviews -->
+        <div *ngIf="reviews.length === 0" style="color:#94a3b8;padding:20px 0;font-size:14px;">No reviews yet. Be the first!</div>
+
+        <!-- Review cards -->
+        <div *ngFor="let review of reviews" class="review-card">
+          <div class="user-meta">
+            <div class="avatar-placeholder">{{ review.touristName ? review.touristName.charAt(0).toUpperCase() : '?' }}</div>
+            <div class="user-details">
+              <strong>{{ review.touristName }}</strong>
+              <span style="font-size:15px;color:#f59e0b;display:block;margin:2px 0;">{{ getStars(review.rating) }}</span>
+              <span class="date">{{ review.createdAt | date:'dd.MM.yyyy' }}</span>
+            </div>
+          </div>
+          <p *ngIf="review.comment" class="review-text">"{{ review.comment }}"</p>
+        </div>
+      </section>
+
+    </div>
+  </ng-container>
+
+  <!-- ── AUTH MODAL ─────────────────────────────────────────────────── -->
+  <div *ngIf="showAuthModal" class="auth-modal-overlay" (click)="closeAuthModal()">
+    <div class="auth-modal-card" (click)="$event.stopPropagation()">
+      <div class="auth-modal-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+      </div>
+      <h3 class="auth-modal-title">Login required</h3>
+      <p class="auth-modal-body">You need an account to do this. Log in or create a free account to save locations, write reviews, and manage your calendar.</p>
+      <div class="auth-modal-actions">
+        <button class="auth-modal-cancel" (click)="closeAuthModal()">Not now</button>
+        <button class="auth-modal-login" (click)="goToLoginFromModal()">Log in / Sign up</button>
+      </div>
+    </div>
+  </div>
+
+  <app-desktop-footer active="explore"></app-desktop-footer>
+  <app-mobile-tourist-nav active="explore"></app-mobile-tourist-nav>
+</div>

@@ -1,0 +1,201 @@
+<!-- ============================================================
+     NAVIGATION OVERLAY  —  Google Maps–style split UI
+     Mobile:  top instruction bar + bottom summary bar (map visible between)
+     Desktop: full left-sidebar panel
+     ============================================================ -->
+
+<!-- ── ARRIVED ────────────────────────────────────────────── -->
+<ng-container *ngIf="arrived">
+  <div class="nav-arrived-card">
+    <div class="nav-arrived-inner">
+      <div class="nav-arrived-icon">
+        <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+        </svg>
+      </div>
+      <div class="nav-arrived-text">
+        <strong>{{ t('You have arrived') }}</strong>
+        <span>{{ t('At your destination') }}</span>
+      </div>
+      <button class="nav-done-btn" (click)="exitNavigation.emit()">{{ t('Done') }}</button>
+    </div>
+  </div>
+</ng-container>
+
+<!-- ── LOCATION DENIED ────────────────────────────────────── -->
+<ng-container *ngIf="locationDenied && !arrived">
+  <div class="nav-denied-bar">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+    </svg>
+    <span>{{ t('Location denied - enable GPS to navigate.') }}</span>
+    <button class="nav-exit-small" (click)="exitNavigation.emit()">{{ t('Exit') }}</button>
+  </div>
+</ng-container>
+
+<!-- ── ACTIVE NAVIGATION ───────────────────────────────────── -->
+<ng-container *ngIf="!arrived && !locationDenied">
+
+  <!-- TOP: NEXT instruction (upcoming turn) -->
+  <div class="nav-top-bar">
+    <!-- Directional arrow for the NEXT turn -->
+    <div class="nav-arrow-box">
+      <svg
+        viewBox="0 0 24 24"
+        width="40" height="40"
+        fill="white"
+        [style.transform]="'rotate(' + maneuverRotation(nextStep) + 'deg)'"
+        style="transition: transform 0.3s ease">
+        <path d="M12 2.5 L19 21 L12 17 L5 21 Z"/>
+      </svg>
+    </div>
+
+    <!-- Instruction text for the NEXT turn -->
+    <div class="nav-instruction-box">
+      <div class="nav-dist-label" *ngIf="distanceToNextM > 0 && userPosition">
+        {{ formatDistance(distanceToNextM) }}
+      </div>
+      <div class="nav-dist-label nav-preview-title" *ngIf="previewMode">
+        {{ t('Route overview') }}
+      </div>
+      <div class="nav-street-label">
+        {{ nextLabel(nextStep) }}
+        <ng-container *ngIf="nextStep?.streetName"> {{ t('onto') }} {{ nextStep!.streetName }}</ng-container>
+        <ng-container *ngIf="!nextStep">{{ t('Follow the route') }}</ng-container>
+      </div>
+    </div>
+
+    <!-- Desktop-only exit button in header -->
+    <button class="nav-exit-header" (click)="exitNavigation.emit()">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- THEN: the turn AFTER the next one -->
+  <div class="nav-then-bar" *ngIf="nextNextStep && (userPosition || previewMode)">
+    <svg
+      class="nav-then-arrow"
+      viewBox="0 0 24 24"
+      width="16" height="16"
+      fill="currentColor"
+      [style.transform]="'rotate(' + maneuverRotation(nextNextStep) + 'deg)'">
+      <path d="M12 2.5 L19 21 L12 17 L5 21 Z"/>
+    </svg>
+    <span class="nav-then-label">{{ t('Then') }} {{ nextLabel(nextNextStep) }}
+      <ng-container *ngIf="nextNextStep.streetName"> {{ t('onto') }} <strong>{{ nextNextStep.streetName }}</strong></ng-container>
+    </span>
+  </div>
+
+  <!-- Fallback: show current step info when nextNextStep not available but nextStep exists -->
+  <div class="nav-then-bar nav-then-current" *ngIf="!nextNextStep && currentStep && (userPosition || previewMode)">
+    <svg
+      class="nav-then-arrow"
+      viewBox="0 0 24 24"
+      width="16" height="16"
+      fill="currentColor"
+      [style.transform]="'rotate(' + maneuverRotation(currentStep) + 'deg)'">
+      <path d="M12 2.5 L19 21 L12 17 L5 21 Z"/>
+    </svg>
+    <span class="nav-then-label">{{ t('Now:') }} {{ currentStep.streetName || currentStep.instruction || t('Follow the route') }}</span>
+  </div>
+
+  <!-- GPS acquiring indicator (shown instead of "then" while waiting) -->
+  <div class="nav-acquiring" *ngIf="!userPosition && !previewMode">
+    <div class="nav-acquiring-spinner"></div>
+    <span>{{ t('Acquiring GPS signal...') }}</span>
+  </div>
+
+  <!-- REROUTING indicator -->
+  <div class="nav-rerouting" *ngIf="isRerouting">
+    <div class="nav-acquiring-spinner"></div>
+    <span>{{ t('Recalculating route...') }}</span>
+  </div>
+
+  <!-- DESKTOP-ONLY: scrollable step list -->
+  <div class="nav-steps-list nav-desktop-only" *ngIf="steps.length > 0">
+    <div
+      *ngFor="let step of steps; let i = index"
+      class="nav-step-row"
+      [class.nav-step-active]="i === currentStepIndex"
+      [class.nav-step-done]="i < currentStepIndex">
+      <div class="nav-step-arrow">
+        <svg
+          viewBox="0 0 24 24" width="14" height="14" fill="currentColor"
+          [style.transform]="'rotate(' + maneuverRotation(step) + 'deg)'">
+          <path d="M12 2.5 L19 21 L12 17 L5 21 Z"/>
+        </svg>
+      </div>
+      <div class="nav-step-info">
+        <span class="nav-step-text">{{ step.streetName || step.instruction }}</span>
+        <span class="nav-step-dist">{{ formatDistance(step.distanceM) }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DESKTOP-ONLY: summary inside panel -->
+  <div class="nav-panel-summary nav-desktop-only">
+    <div class="nav-panel-summary-item">
+      <span class="nav-sum-kicker">{{ previewMode ? t('Trip time') : t('Remaining') }}</span>
+      <strong>{{ previewMode ? formatDuration(summaryDurationMin) : (remainingDistanceKm > 0 ? remainingDistanceKm + ' km' : '–') }}</strong>
+    </div>
+    <div class="nav-sum-divider"></div>
+    <div class="nav-panel-summary-item">
+      <span class="nav-sum-kicker">ETA</span>
+      <strong>{{ summaryEtaString || '–' }}</strong>
+    </div>
+    <div class="nav-sum-divider"></div>
+    <div class="nav-panel-summary-item">
+      <span class="nav-sum-kicker">{{ t('Mode') }}</span>
+      <strong>{{ modeLabel }}</strong>
+    </div>
+    <button class="nav-exit-panel" (click)="exitNavigation.emit()">{{ t('Exit') }}</button>
+  </div>
+
+  <div class="nav-mode-switch nav-desktop-only" [attr.aria-label]="t('Navigation mode')">
+    <button
+      type="button"
+      *ngFor="let option of travelModes"
+      class="nav-mode-option"
+      [class.active]="travelMode === option.mode"
+      [attr.aria-pressed]="travelMode === option.mode"
+      (click)="selectTravelMode(option.mode)">
+      {{ t(option.label) }}
+    </button>
+  </div>
+
+  <!-- MOBILE-ONLY: speed badge (bottom-left of map) -->
+  <div class="nav-speed-badge nav-mobile-only" *ngIf="speedKmh !== null">
+    <span class="nav-speed-val">{{ speedKmh }}</span>
+    <span class="nav-speed-unit">km/h</span>
+  </div>
+
+  <!-- MOBILE-ONLY: bottom summary bar -->
+  <div class="nav-bottom-bar nav-mobile-only">
+    <button class="nav-exit-mobile" (click)="exitNavigation.emit()">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+      </svg>
+    </button>
+    <div class="nav-bottom-info">
+      <span class="nav-bottom-eta">{{ summaryEtaString }}</span>
+      <span class="nav-bottom-meta">
+        {{ summaryDistanceKm > 0 ? summaryDistanceKm + ' km' : totalDistanceKm + ' km' }}
+        <ng-container *ngIf="summaryDurationMin > 0"> · {{ formatDuration(summaryDurationMin) }}</ng-container>
+      </span>
+    </div>
+    <div class="nav-bottom-mode-switch" [attr.aria-label]="t('Navigation mode')">
+      <button
+        type="button"
+        *ngFor="let option of travelModes"
+        class="nav-mode-option"
+        [class.active]="travelMode === option.mode"
+        [attr.aria-pressed]="travelMode === option.mode"
+        (click)="selectTravelMode(option.mode)">
+        {{ t(option.label) }}
+      </button>
+    </div>
+  </div>
+
+</ng-container>

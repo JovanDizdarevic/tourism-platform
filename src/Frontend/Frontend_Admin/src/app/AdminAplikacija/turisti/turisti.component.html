@@ -1,0 +1,168 @@
+<div class="page-content">
+
+  <!-- ── STATS ──────────────────────────────────────────────────────────── -->
+  <div class="stats-strip">
+    <div class="stat-chip clickable" [class.active-chip]="activeTab === 'all'" (click)="setTab('all')">
+      <div class="num">{{ allCount }}</div>
+      <div class="lbl">Svi turisti</div>
+    </div>
+    <div class="stat-chip clickable" [class.active-chip]="activeTab === 'active'" (click)="setTab('active')">
+      <div class="num" style="color:#15803d">{{ activeCount }}</div>
+      <div class="lbl">Aktivni</div>
+    </div>
+    <div class="stat-chip clickable" [class.active-chip]="activeTab === 'inactive'" (click)="setTab('inactive')">
+      <div class="num" style="color:#ef4444">{{ inactiveCount }}</div>
+      <div class="lbl">Suspendovani</div>
+    </div>
+    <div class="stat-chip clickable" [class.active-chip]="activeTab === 'unverified'" (click)="setTab('unverified')">
+      <div class="num" style="color:#d97706">{{ unverifiedCount }}</div>
+      <div class="lbl">Nepotvrđen email</div>
+      @if (unverifiedCount > 0) {
+      <div class="trend">⚠ Čekaju verifikaciju</div>
+      }
+    </div>
+  </div>
+
+  <!-- ── TABS ───────────────────────────────────────────────────────────── -->
+  <div class="filter-tabs">
+    <button class="ftab" [class.active]="activeTab === 'all'" (click)="setTab('all')">
+      Svi turisti
+    </button>
+    <button class="ftab" [class.active]="activeTab === 'active'" (click)="setTab('active')">
+      ✅ Aktivni ({{ activeCount }})
+    </button>
+    <button class="ftab" [class.active]="activeTab === 'inactive'" (click)="setTab('inactive')">
+      ⏸ Suspendovani ({{ inactiveCount }})
+    </button>
+    <button class="ftab" [class.active]="activeTab === 'unverified'" (click)="setTab('unverified')">
+      ⚠ Nepotvrđeni ({{ unverifiedCount }})
+    </button>
+  </div>
+
+  <!-- ── TOOLBAR ─────────────────────────────────────────────────────────── -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input"
+             type="text"
+             placeholder="Pretraži po imenu ili emailu…"
+             [value]="req.search ?? ''"
+             (input)="onSearch($any($event.target).value)" />
+    </div>
+    <select class="filter-select" [value]="req.language ?? ''" (change)="onLanguageChange($any($event.target).value)">
+      @for (option of languageOptions; track option.value) {
+      <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+    <select class="filter-select" [value]="activeSortValue" (change)="onSortChange($any($event.target).value)">
+      @for (option of sortOptions; track option.value) {
+      <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+    <div class="spacer"></div>
+    <div class="btn-group">
+      <button class="btn btn-outline" (click)="printReport()">🖨️ Štampaj</button>
+      <button class="btn btn-outline" (click)="exportCsv()">📊 CSV</button>
+    </div>
+  </div>
+
+  <!-- ── TABLE ──────────────────────────────────────────────────────────── -->
+  @if (loading) {
+  <div class="state-msg">Učitavanje...</div>
+  } @else if (tourists.length === 0) {
+  <div class="state-msg">Nema rezultata.</div>
+  } @else {
+
+  <div class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Turisti platforme</div>
+        <div class="panel-sub">{{ total }} rezultata · stranica {{ req.page }} od {{ totalPages }}</div>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Turist</th>
+          <th>Email</th>
+          <th>Jezik</th>
+          <th>Lokacija</th>
+          <th>Registrovan</th>
+          <th>Status</th>
+          <th>Akcije</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (t of tourists; track t.id) {
+        <tr (click)="goDetail(t)">
+          <td>
+            <div class="author-cell">
+              <div class="author-av">{{ initials(t.name) }}</div>
+              <div>
+                <div style="font-weight:700;font-size:13px">{{ t.name || '—' }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-size:12px;color:#6b7280">{{ t.email }}</td>
+          <td style="font-size:14px">{{ languageFlag(t.language) }} <span style="font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase">{{ t.language }}</span></td>
+          <td style="font-size:12px;color:#6b7280">{{ t.location || '—' }}</td>
+          <td style="font-size:12px;color:#6b7280">{{ t.createdAt | dateLocal }}</td>
+          <td>
+            <span class="badge" [class]="statusBadge(t)">{{ statusLabel(t) }}</span>
+          </td>
+          <td (click)="$event.stopPropagation()">
+            <div class="actions">
+              <a class="btn-icon" [routerLink]="[t.id]" title="Detalji">👁️</a>
+              @if (t.isActive) {
+              <button class="btn-icon" title="Suspenduj" (click)="confirmToggle(t)">⏸</button>
+              } @else {
+              <button class="btn-icon approve-btn" title="Aktiviraj" (click)="confirmToggle(t)">▶</button>
+              }
+              <button class="btn-icon danger" title="Obriši" (click)="confirmDelete(t)">🗑️</button>
+            </div>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="pagination">
+      <div class="pg-info">Prikazano {{ pageStart }}–{{ pageEnd }} od {{ total }} turista</div>
+      <div class="pg-btns">
+        <button class="pg-btn" [disabled]="req.page === 1" (click)="onPage(req.page - 1)">←</button>
+        @for (p of pageNumbers; track p) {
+        <button class="pg-btn" [class.active]="p === req.page" (click)="onPage(p)">{{ p }}</button>
+        }
+        <button class="pg-btn" [disabled]="req.page === totalPages" (click)="onPage(req.page + 1)">→</button>
+      </div>
+    </div>
+  </div>
+
+  }
+
+</div>
+
+<app-confirm-dialog [visible]="!!deleteTarget"
+                    title="Obriši turistu"
+                    [message]="'Da li ste sigurni da želite da obrišete nalog &quot;' + (deleteTarget?.name || deleteTarget?.email || '') + '&quot;? Ova akcija je nepovratna.'"
+                    confirmLabel="Obriši"
+                    [danger]="true"
+                    (confirmed)="doDelete()"
+                    (cancelled)="cancelDelete()" />
+
+<app-confirm-dialog [visible]="!!suspendTarget"
+                    title="Suspenduj nalog"
+                    [message]="'Suspendovati nalog turiste &quot;' + (suspendTarget?.name || suspendTarget?.email || '') + '&quot;? Turist se neće moći prijaviti.'"
+                    confirmLabel="Suspenduj"
+                    [danger]="true"
+                    (confirmed)="doToggle(suspendTarget!)"
+                    (cancelled)="cancelSuspend()" />
+
+<app-confirm-dialog [visible]="!!activateTarget"
+                    title="Aktiviraj nalog"
+                    [message]="'Aktivirati nalog turiste &quot;' + (activateTarget?.name || activateTarget?.email || '') + '&quot;?'"
+                    confirmLabel="Aktiviraj"
+                    [danger]="false"
+                    (confirmed)="doToggle(activateTarget!)"
+                    (cancelled)="cancelActivate()" />

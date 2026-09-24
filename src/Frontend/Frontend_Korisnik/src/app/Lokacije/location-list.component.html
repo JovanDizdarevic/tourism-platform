@@ -1,0 +1,541 @@
+﻿<div class="list-container" 
+     [class.filters-open]="isFiltersOpen"
+     #scrollContainer
+     >
+
+  <div class="sticky-top">
+    <div class="header-bar">
+    <button type="button" class="logo" (click)="goToMap()" aria-label="Go to AdriGo map home">
+      <span class="brand-pin" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.3 7 13 7 13s7-7.7 7-13c0-3.87-3.13-7-7-7zm0 9.25A2.25 2.25 0 1 1 12 6.75a2.25 2.25 0 0 1 0 4.5z"/></svg>
+      </span>
+      <span class="logo-text">AdriGo</span>
+    </button>
+    <button class="menu-btn" (click)="goToNotifications()">
+      <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+      <app-notification-badge />
+    </button>
+  </div>
+
+  <div class="search-section">
+    <div class="explore-intro" *ngIf="!activeSectionView">
+      <span class="explore-kicker">Explore the unknown</span>
+      <h1>
+        <span>Discover</span><span *ngIf="allLocationCount > 0"> {{ allLocationCount }}</span><span> curated places</span>
+      </h1>
+    </div>
+
+    <div class="search-line">
+    <div class="search-row-wrapper">
+
+      <div class="search-row">
+        <div class="search-input-wrapper">
+          <span class="search-icon">
+            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          </span>
+          <input
+            #searchInput
+            type="text"
+            class="search-input"
+            [placeholder]="activeSearchPlaceholder"
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onSearchInput()"
+            (focus)="onSearchFocus()"
+            (keyup.enter)="executeSearch(searchInput.value)"
+            (keyup.escape)="clearSearch()"
+            (blur)="onSearchBlur()"
+            autocomplete="off">
+          <button class="search-clear-btn" *ngIf="searchQuery" (click)="clearSearch()" aria-label="Clear search">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+          <div class="search-divider"></div>
+          <button class="filter-icon-btn" [class.filter-active]="hasActiveTypeFilters" (click)="openFilters()" title="Filters">
+            <svg viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+            <span class="filter-dot" *ngIf="hasActiveTypeFilters"></span>
+          </button>
+          <button class="main-search-btn" (click)="executeSearch(searchInput.value)">
+            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            Search
+          </button>
+        </div>
+      </div>
+
+      <div class="search-results-dropdown" *ngIf="showDropdown">
+        <div class="search-tag-suggestions" *ngIf="tagSuggestions.length > 0">
+          <button
+            type="button"
+            class="search-tag-suggestion"
+            *ngFor="let tag of tagSuggestions"
+            (mousedown)="selectTagSuggestion(tag, $event)">
+            <span class="search-tag-icon">#</span>
+            <span class="search-tag-copy">
+              <span class="search-tag-name">{{ tag.label }}</span>
+              <span class="search-tag-count">{{ tag.matchCount }} {{ tag.matchCount === 1 ? 'destination' : 'destinations' }}</span>
+            </span>
+          </button>
+        </div>
+        <div
+          *ngFor="let result of searchResults"
+          class="search-result-item"
+          (mousedown)="selectSearchResult(result)">
+          <div class="search-result-thumb">
+            <img
+              [src]="result.image || 'assets/placeholder.jpg'"
+              [alt]="result.title"
+              class="search-result-img"
+              (error)="$any($event.target).src='assets/placeholder.jpg'">
+            <span
+              class="search-result-cat-dot"
+              [style.background]="result.color"></span>
+          </div>
+          <div class="search-result-info">
+            <div class="search-result-title">{{ result.title }}</div>
+            <div class="search-result-meta">
+              <span>{{ result.subtitle }}</span>
+              <span *ngIf="result.meta"> · {{ result.meta }}</span>
+            </div>
+            <div class="search-result-reason" *ngIf="result.reason">{{ result.reason }}</div>
+          </div>
+          <div class="search-result-rating" *ngIf="result.rating != null">
+            <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+            {{ result.rating | number:'1.1-1' }}
+          </div>
+        </div>
+      </div>
+
+    </div><div class="search-actions-row">
+      <div class="sort-dropdown" *ngIf="activeResultCount > 0 || isSearchActive || hasActiveTypeFilters">
+        <button class="sort-btn" (click)="sortMenuOpen = !sortMenuOpen" [class.sort-btn-active]="sortMenuOpen">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z"/></svg>
+          {{ selectedSortLabel }}
+        </button>
+        <div class="sort-menu" *ngIf="sortMenuOpen">
+          <button class="sort-option" *ngFor="let option of sortOptions"
+            [class.sort-option-active]="sortOption === option.value"
+            (click)="sortOption = option.value; onSortChanged(); sortMenuOpen = false">
+            {{ translateLabel(option.label) }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-intent-summary" *ngIf="isSearchActive && searchIntentSummary">
+      {{ searchIntentSummary }}
+    </div>
+
+    <div
+      class="search-intent-summary"
+      *ngIf="activeContentType === 'destinations' && isSearchActive && searchQuery && locations.length === 0 && !isLoading && !destinationSearchLoading && !isActivityFilterView">
+      No results found for "{{ submittedSearchQuery || searchQuery.trim() }}"
+    </div>
+
+  </div></div>
+
+  <!-- Tabovi ispod search bara -->
+  <div class="content-type-tabs-bar" role="tablist" aria-label="Explore content type">
+    <button
+      *ngFor="let tab of contentTypeTabs"
+      type="button"
+      class="content-type-tab-bar"
+      [class.active]="activeContentType === tab.value"
+      (click)="setActiveContentType(tab.value)">
+      {{ translateLabel(tab.label) }}
+    </button>
+  </div><div class="feedback-toast" *ngIf="feedbackMessage">{{ feedbackMessage }}</div>
+
+  <div class="loading-state" *ngIf="isLoading">
+    <div class="loading-icon"></div>
+    Loading {{ activeContentLabel | lowercase }}...
+  </div>
+
+  <div class="error-state" *ngIf="activeErrorMessage && !isLoading">
+    {{ activeErrorMessage }}
+    <button (click)="retryActiveLoad()" style="margin-left:10px;cursor:pointer;text-decoration:underline;background:none;border:none;color:inherit;font-weight:700;">Retry</button>
+  </div>
+
+  <ng-container *ngIf="isActivityFilterView && !isLoading">
+    <div class="empty-state" *ngIf="locations.length === 0">
+      <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" style="opacity:.3;margin-bottom:12px"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+      <p>No destinations found with tag "{{ activeActivityFilterLabel }}".</p>
+      <button class="activity-filter-back-btn" type="button" (click)="backToExplore()">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        Back to Explore
+      </button>
+    </div>
+    <div *ngIf="locations.length > 0">
+      <div class="activity-filter-heading">
+        <h2 class="section-title results-title">
+          Destinations tagged "{{ activeActivityFilterLabel }}"
+          <span class="result-count">{{ locations.length }}</span>
+        </h2>
+        <button class="activity-filter-back-btn activity-filter-back" type="button" (click)="backToExplore()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+          Back to Explore
+        </button>
+      </div>
+      <div class="grid-area">
+        <div class="location-card" *ngFor="let loc of locations">
+          <ng-container *ngTemplateOutlet="cardTpl; context: { loc: loc }"></ng-container>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="activeContentType === 'destinations' && isSearchActive && !isLoading && locations.length > 0">
+    <div>
+      <h2 class="section-title results-title">
+        Results for "{{ submittedSearchQuery }}"
+        <span class="result-count">{{ locations.length }}</span>
+      </h2>
+      <div class="grid-area">
+        <div class="location-card" *ngFor="let loc of locations">
+          <ng-container *ngTemplateOutlet="cardTpl; context: { loc: loc }"></ng-container>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="isFilterView && !isLoading">
+    <div class="filter-results-header">
+      <div class="filter-results-title">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+        Filtered results
+        <span class="result-count">{{ filteredLocations.length }}</span>
+      </div>
+      <button class="clear-filter-btn" (click)="clearFilterView()">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        Clear filters
+      </button>
+    </div>
+    <div class="empty-state" *ngIf="filteredLocations.length === 0">
+      <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" style="opacity:.3;margin-bottom:12px"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+      <p>No locations match the selected filters.</p>
+      <button class="clear-search-link" (click)="clearFilterView()">Clear filters</button>
+    </div>
+    <div class="grid-area" *ngIf="filteredLocations.length > 0">
+      <div class="location-card" *ngFor="let loc of filteredLocations">
+        <ng-container *ngTemplateOutlet="cardTpl; context: { loc: loc }"></ng-container>
+      </div>
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="activeContentType === 'destinations' && !isFilterView && !isActivityFilterView && !isLoading && !activeErrorMessage && (!isSearchActive || locations.length === 0)">
+
+    <ng-container *ngIf="activeSectionView">
+      <div class="expanded-section-header">
+        <button class="back-to-explore-btn" (click)="closeSection()">
+          <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+          Back
+        </button>
+        <span class="expanded-section-label">{{ activeSectionLabel }}</span>
+      </div>
+      <div class="grid-area">
+        <div class="location-card" *ngFor="let loc of activeSectionLocations">
+          <ng-container *ngTemplateOutlet="cardTpl; context: { loc: loc }"></ng-container>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-container *ngIf="!activeSectionView">
+
+      <div class="explore-section" *ngIf="nearYouLocations.length > 0">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Within 5 km</p>
+            <h2 class="section-title">Near you</h2>
+          </div>
+          <button class="see-all-btn" (click)="openSection('near-you')">
+            See All
+            <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+          </button>
+        </div>
+        <div class="horizontal-scroll" appDragScroll axis="x">
+          <div class="h-card" *ngFor="let loc of nearYouLocations | slice:0:4">
+            <ng-container *ngTemplateOutlet="hCardTpl; context: { loc: loc }"></ng-container>
+          </div>
+        </div>
+      </div>
+
+      <div class="explore-section" *ngIf="recommendedLocations.length > 0">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Personalized matches</p>
+            <h2 class="section-title">Recommended for you</h2>
+          </div>
+          <button class="see-all-btn" (click)="openSection('recommended')">
+            See All
+            <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+          </button>
+        </div>
+        <div class="horizontal-scroll" appDragScroll axis="x">
+          <div class="h-card" *ngFor="let loc of recommendedLocations | slice:0:4">
+            <ng-container *ngTemplateOutlet="hCardTpl; context: { loc: loc }"></ng-container>
+          </div>
+        </div>
+      </div>
+
+      <div class="explore-section" *ngIf="topRatedLocations.length > 0">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Best rated places</p>
+            <h2 class="section-title">Top rated</h2>
+          </div>
+          <button class="see-all-btn" (click)="openSection('top-rated')">
+            See All
+            <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+          </button>
+        </div>
+        <div class="horizontal-scroll" appDragScroll axis="x">
+          <div class="h-card" *ngFor="let loc of topRatedLocations | slice:0:4">
+            <ng-container *ngTemplateOutlet="hCardTpl; context: { loc: loc }"></ng-container>
+          </div>
+        </div>
+      </div>
+
+      <div class="popular-destinations-section" *ngIf="popularDestinations.length > 0">
+        <div class="section-header">
+          <div>
+            <p class="section-eyebrow">Popular destinations</p>
+            <h2 class="section-title">Places travelers love</h2>
+          </div>
+        </div>
+        <div class="destinations-grid">
+          <button
+            class="destination-card"
+            *ngFor="let destination of popularDestinations"
+            (click)="openDestination(destination)">
+            <img [src]="destination.imageUrl" [alt]="destination.name" (error)="$any($event.target).src='assets/placeholder.jpg'">
+            <span class="destination-shade"></span>
+            <span class="destination-content">
+              <span class="destination-name">{{ destination.name }}</span>
+              <span class="destination-count">{{ destination.placeCount }} {{ destination.placeCount === 1 ? 'place' : 'places' }}</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="empty-state" *ngIf="nearYouLocations.length === 0 && recommendedLocations.length === 0 && topRatedLocations.length === 0">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" style="opacity:.3;margin-bottom:12px"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        <p>No locations available right now.</p>
+      </div>
+
+    </ng-container>
+  </ng-container>
+
+  <ng-container *ngIf="activeContentType === 'routes' && !isLoading && !activeErrorMessage">
+    <div class="filter-results-header">
+      <div class="filter-results-title">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M9 20.42l-6-2.11V4.75l6 2.11 6-2.11 6 2.11v13.56l-6-2.11-6 2.11zm1-2.39l4-1.4V7.14l-4 1.4v9.49zm-5-1.13l3 1.06V8.54L5 7.48v9.42zm11-.27l3 1.06V8.27l-3-1.06v9.42z"/></svg>
+        {{ isSearchActive ? 'Route results' : 'Routes' }}
+        <span class="result-count">{{ routes.length }}</span>
+      </div>
+      <button class="clear-filter-btn" *ngIf="hasActiveTypeFilters" (click)="clearTypeFilters()">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        Clear filters
+      </button>
+    </div>
+
+    <div class="empty-state" *ngIf="routes.length === 0">
+      <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" style="opacity:.3;margin-bottom:12px"><path d="M9 20.42l-6-2.11V4.75l6 2.11 6-2.11 6 2.11v13.56l-6-2.11-6 2.11zm1-2.39l4-1.4V7.14l-4 1.4v9.49zm-5-1.13l3 1.06V8.54L5 7.48v9.42zm11-.27l3 1.06V8.27l-3-1.06v9.42z"/></svg>
+      <p>{{ isSearchActive ? searchNoResultsMessage : 'No routes match the selected filters.' }}</p>
+      <button class="clear-search-link" *ngIf="isSearchActive" (click)="clearSearch()">Show all routes</button>
+    </div>
+
+    <div class="grid-area" *ngIf="routes.length > 0">
+      <article class="route-post-card" *ngFor="let route of routes">
+        <div class="image-wrapper" (click)="openRouteOnMap(route)">
+          <img [src]="getRouteFirstImage(route)" [alt]="route.name" (error)="$any($event.target).src='assets/placeholder.jpg'">
+          <div class="image-gradient"></div>
+          <span class="category-badge">
+            <span class="cat-dot" style="background:#0ea5e9"></span>
+            Route
+          </span>
+          <div class="route-stats-chip">
+            {{ route.waypoints.length }} stops
+          </div>
+        </div>
+        <div class="card-content" (click)="openRouteOnMap(route)">
+          <div class="title-row">
+            <h3>{{ route.name }}</h3>
+            <div class="rating-badge route-difficulty">{{ formatRouteDifficulty(route.difficulty) }}</div>
+          </div>
+          <p class="route-description">{{ route.description || 'No description available.' }}</p>
+          <div class="info-row">
+            <span class="info-item" *ngIf="route.regionName">
+              <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>
+              {{ route.regionName }}
+            </span>
+            <span class="info-item">{{ route.distanceKm | number:'1.0-1' }} km</span>
+            <span class="info-item">{{ route.durationMin }} min</span>
+            <span class="info-item" *ngIf="route.elevationGainM">{{ route.elevationGainM }} m up</span>
+          </div>
+          <div class="divider"></div>
+          <button class="view-details-btn">
+            OPEN ON MAP
+            <span class="arrow-icon">
+              <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+            </span>
+          </button>
+        </div>
+      </article>
+    </div>
+  </ng-container>
+
+  <ng-template #hCardTpl let-loc="loc">
+    <div class="h-image-wrapper" (click)="viewDetails(loc.id)">
+      <img [src]="getFirstImage(loc)" [alt]="loc.title" (error)="$any($event.target).src='assets/placeholder.jpg'">
+      <div class="h-image-gradient"></div>
+      <span class="h-category-badge">
+        <span class="cat-dot" [style.background]="getCategoryColor(loc.postType)"></span>
+        {{ formatPostType(loc.postType) }}
+      </span>
+      <div class="h-action-btns">
+        <button class="action-btn" (click)="onLike(loc, $event)" title="Like">
+          <svg viewBox="0 0 24 24"
+               [attr.fill]="loc.isLiked ? '#ef4444' : 'none'"
+               [attr.stroke]="loc.isLiked ? '#ef4444' : 'currentColor'"
+               stroke-width="2">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </button>
+        <button class="action-btn" (click)="onSave(loc, $event)" title="Save">
+          <svg viewBox="0 0 24 24"
+               [attr.fill]="loc.isSaved ? '#3b82f6' : 'none'"
+               [attr.stroke]="loc.isSaved ? '#3b82f6' : 'currentColor'"
+               stroke-width="2">
+            <path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="h-rating-chip">
+        <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+        {{ loc.avgRating != null ? (loc.avgRating | number:'1.1-1') : '0.0' }}
+      </div>
+    </div>
+    <div class="h-card-content" (click)="viewDetails(loc.id)">
+      <h3 class="h-card-title">{{ loc.title }}</h3>
+      <div class="h-card-meta">
+        <span *ngIf="loc.regionName">📍 {{ loc.regionName }}</span>
+        <span *ngIf="loc.distanceKm != null"> · {{ formatDistance(loc.distanceKm) }}</span>
+      </div>
+      <div class="activity-tags-row compact" *ngIf="getActivityTags(loc, 2).length > 0">
+        <button
+          type="button"
+          class="activity-tag-chip"
+          *ngFor="let tag of getActivityTagItems(loc, 2)"
+          (click)="openActivityTag(tag, $event)">
+          {{ tag.label }}
+        </button>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #cardTpl let-loc="loc">
+    <div class="image-wrapper" (click)="viewDetails(loc.id)">
+      <img [src]="getFirstImage(loc)" [alt]="loc.title" (error)="$any($event.target).src='assets/placeholder.jpg'">
+      <div class="image-gradient"></div>
+      <span class="category-badge">
+        <span class="cat-dot" [style.background]="getCategoryColor(loc.postType)"></span>
+        {{ formatPostType(loc.postType) }}
+      </span>
+      <div class="action-btns">
+        <button class="action-btn" (click)="onLike(loc, $event)" title="Like">
+          <svg viewBox="0 0 24 24"
+               [attr.fill]="loc.isLiked ? '#ef4444' : 'none'"
+               [attr.stroke]="loc.isLiked ? '#ef4444' : 'currentColor'"
+               stroke-width="2">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </button>
+        <button class="action-btn" (click)="onSave(loc, $event)" title="Save">
+          <svg viewBox="0 0 24 24"
+               [attr.fill]="loc.isSaved ? '#3b82f6' : 'none'"
+               [attr.stroke]="loc.isSaved ? '#3b82f6' : 'currentColor'"
+               stroke-width="2">
+            <path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="card-content" (click)="viewDetails(loc.id)">
+      <div class="title-row">
+        <h3>{{ loc.title }}</h3>
+        <div class="rating-badge">
+          <svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+          {{ loc.avgRating != null ? (loc.avgRating | number:'1.1-1') : '0.0' }}
+        </div>
+      </div>
+      <div class="info-row">
+        <span class="info-item" *ngIf="loc.regionName">
+          <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+          {{ loc.regionName }}
+        </span>
+        <span class="info-item" *ngIf="loc.distanceKm != null">
+          <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+          {{ formatDistance(loc.distanceKm) }}
+        </span>
+        <span class="info-item">
+          <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          {{ loc.likeCount }}
+        </span>
+        <span class="info-item">
+          <svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-1.99.9-1.99 2L5 21l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+          {{ loc.saveCount }}
+        </span>
+        <span class="info-item">
+          <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
+          {{ loc.reviewCount }}
+        </span>
+      </div>
+      <div class="activity-tags-row" *ngIf="getActivityTags(loc).length > 0">
+        <button
+          type="button"
+          class="activity-tag-chip"
+          *ngFor="let tag of getActivityTagItems(loc)"
+          (click)="openActivityTag(tag, $event)">
+          {{ tag.label }}
+        </button>
+      </div>
+      <div class="divider"></div>
+      <button class="view-details-btn">
+        VIEW DETAILS
+        <span class="arrow-icon">
+          <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+        </span>
+      </button>
+    </div>
+  </ng-template>
+
+  <button
+    type="button"
+    class="back-to-top-btn"
+    [class.visible]="showBackToTop"
+    (click)="scrollToTop()"
+    [attr.aria-label]="translateLabel('Back to Top')"
+    [attr.title]="translateLabel('Back to Top')">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.59 5.58L20 12 12 4z"/></svg>
+  </button>
+
+
+  <app-filters
+    *ngIf="isFiltersOpen"
+    context="explore"
+    [showContentFilters]="true"
+    [activeContentType]="activeContentType"
+    [preloadedDestinationRegions]="destinationRegionItems"
+    [availableSavedPostIds]="availableSavedPostIds"
+    (closed)="closeFilters()"
+    (applied)="onFiltersApplied($event)">
+  </app-filters>
+
+  <app-desktop-footer active="explore"></app-desktop-footer>
+  <app-mobile-tourist-nav active="explore"></app-mobile-tourist-nav>
+
+  <app-auth-required-modal
+    *ngIf="showAuthPopup"
+    [message]="authPopupMessage"
+    (closed)="closeAuthPopup()"
+    (login)="goToLogin()">
+  </app-auth-required-modal>
+
+</div>

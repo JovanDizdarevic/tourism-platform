@@ -1,0 +1,62 @@
+<div class="editor">
+
+  <div class="toolbar">
+    <span class="count">
+      {{ waypoints.length }} tačaka
+      @if (waypoints.length >= 2) {
+      <span class="ok">✓ ruta definisana</span>
+      }
+      @if (snapping) {
+      <span class="snapping">⟳ Prilagođavanje puta...</span>
+      }
+    </span>
+    <div class="actions">
+      <button type="button" class="btn-undo" (click)="removeLast()"
+              [disabled]="waypoints.length === 0 || snapping">
+        ← Ukloni poslednju
+      </button>
+      <button type="button" class="btn-clear" (click)="clearAll()"
+              [disabled]="waypoints.length === 0 || snapping">
+        Obriši sve
+      </button>
+    </div>
+  </div>
+
+  @if (routeValidationStatus === 'checking') {
+  <div class="route-status checking">{{ routeValidationMessage || 'Proveravam da li je ruta routabilna...' }}</div>
+  } @else if (routeValidationStatus === 'valid') {
+  <div class="route-status valid">{{ routeValidationMessage || 'Ruta je routabilna.' }}</div>
+  } @else if (routeValidationStatus === 'error') {
+  <div class="route-status error">{{ routeValidationMessage }}</div>
+  }
+
+  <app-map [markers]="markers"
+           [paths]="paths"
+           [centerLat]="centerLat"
+           [centerLng]="centerLng"
+           [zoom]="10"
+           [clickable]="true"
+           height="320px"
+           (mapClicked)="onMapClick($event)" />
+
+  <p class="hint">Kliknite na mapu da dodajete tačke rute redom. Tačke se automatski prilagođavaju putnoj mreži. Prva tačka je start, poslednja je kraj.</p>
+
+  @if (waypoints.length > 0) {
+  <div class="list">
+    @for (w of waypoints; track $index) {
+    <div class="wp-item">
+      <span class="wp-num">{{ $index + 1 }}</span>
+      <span class="wp-coords">
+        {{ w.latitude.toFixed(5) }}°N, {{ w.longitude.toFixed(5) }}°E
+      </span>
+      @if ($index === 0) {
+      <span class="wp-label start">Pocetak</span>
+      } @else if ($index === waypoints.length - 1) {
+      <span class="wp-label end">Kraj</span>
+      }
+    </div>
+    }
+  </div>
+  }
+
+</div>

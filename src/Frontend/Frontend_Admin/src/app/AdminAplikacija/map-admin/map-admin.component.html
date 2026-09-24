@@ -1,0 +1,85 @@
+<div class="page">
+  <div class="toolbar">
+    <div class="layer-toggle">
+      <button class="layer-btn" [class.active]="layer === 'all'"
+              (click)="setLayer('all')">
+        Sve
+      </button>
+      <button class="layer-btn" [class.active]="layer === 'locations'"
+              (click)="setLayer('locations')">
+        Destinacije
+      </button>
+      <button class="layer-btn" [class.active]="layer === 'events'"
+              (click)="setLayer('events')">
+        Dogadjaji
+      </button>
+      <button class="layer-btn" [class.active]="layer === 'routes'"
+              (click)="setLayer('routes')">
+        Rute
+      </button>
+    </div>
+
+    <div class="counts">
+      <span class="count-item">
+        Destinacije: <strong>{{ locationCount }}</strong>
+      </span>
+      <span class="count-item">
+        Dogadjaji: <strong>{{ eventCount }}</strong>
+      </span>
+      <span class="count-item">
+        Rute: <strong>{{ routeCount }}</strong>
+      </span>
+    </div>
+
+    <div class="spacer"></div>
+
+    <button class="heat-toggle" [class.active]="showHeatmap" (click)="toggleHeatmap()">
+      Heatmap
+    </button>
+  </div>
+
+  <div class="map-layout">
+    @if (loading) {
+    <div class="loading">Učitavanje mape...</div>
+    } @else {
+    <app-map [markers]="markers"
+             [paths]="routePaths"
+             [heatPoints]="activeHeatPoints"
+             [centerLat]="43.1556"
+             [centerLng]="19.1225"
+             [zoom]="8"
+             [selectedMarkerId]="selectedMarker?.id ?? focusMarkerId"
+             height="600px"
+             (markerClicked)="onMarkerClicked($event)" />
+    }
+
+    @if (selectedMarker) {
+    <div class="info-panel">
+      <div class="info-header">
+        <h3 class="info-name">{{ selectedMarker.label }}</h3>
+        <button class="btn-close" (click)="clearSelection()">&#10005;</button>
+      </div>
+      @if (selectedMarker.category) {
+      <app-badge variant="info">{{ typeLabel(selectedMarker.category) }}</app-badge>
+      }
+      <div class="info-coords">
+        {{ selectedMarker.lat.toFixed(5) }}&deg;N,
+        {{ selectedMarker.lng.toFixed(5) }}&deg;E
+      </div>
+      @if (canOpenSelectedDetail) {
+      <button class="btn-detail" (click)="goToDetail()">Pogledaj detalje &rarr;</button>
+      }
+    </div>
+    }
+  </div>
+
+  <div class="legend-panel">
+    <div class="legend-title">Legenda</div>
+    @for (e of legendEntries; track e.color) {
+    <div class="legend-item">
+      <span class="legend-dot" [style.background]="e.color"></span>
+      <span>{{ e.label }}</span>
+    </div>
+    }
+  </div>
+</div>

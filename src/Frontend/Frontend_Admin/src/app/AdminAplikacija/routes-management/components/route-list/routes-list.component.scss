@@ -1,0 +1,68 @@
+@use 'variables' as *;
+@use 'list-page' as *;
+
+// Ensure single-row filter tabs never clip on medium screens
+.filter-tabs {
+  overflow-x: auto;
+  overflow-y: visible;
+  padding-bottom: 2px;   // room for scrollbar on Windows
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;  // hide scrollbar on Firefox
+  &::-webkit-scrollbar { display: none; }
+}
+
+.route-thumb {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  color: #1d4ed8;
+}
+
+.meta-primary {
+  font-size: 13px;
+  font-weight: 700;
+  color: $gray-900;
+}
+
+.meta-secondary {
+  margin-top: 4px;
+  font-size: 11px;
+  color: $gray-500;
+}
+
+
+td.num {
+  text-align: left;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-strip .num {
+  text-align: left;
+}
+
+.status-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.approve-btn {
+  color: #15803d;
+  border-color: #bbf7d0;
+
+  &:hover {
+    background: #f0fdf4;
+    border-color: #15803d;
+  }
+}
+
+.btn-outline {
+  background: $white;
+  color: $gray-700;
+  border-color: $gray-200;
+
+  &:hover {
+    background: $surface-green;
+    color: $primary-dark;
+    border-color: $primary;
+  }
+}

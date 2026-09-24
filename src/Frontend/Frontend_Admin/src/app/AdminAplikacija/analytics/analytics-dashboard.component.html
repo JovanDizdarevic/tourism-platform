@@ -1,0 +1,143 @@
+<div class="page-content">
+
+  @if (loading) {
+  <div class="state-msg">Učitavanje analitike...</div>
+  } @else {
+
+  <!-- ── KPI CARDS ──────────────────────────────────────────────────── -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:#f0fdf4">📍</div>
+      <div class="kpi-label">Destinacije na platformi</div>
+      <div class="kpi-value">{{ popularObjects.length + popularEvents.length }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:#eff6ff">👀</div>
+      <div class="kpi-label">Ukupno pregleda</div>
+      <div class="kpi-value">{{ totalViews | number }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:#fffbeb">⭐</div>
+      <div class="kpi-label">Prosečna ocena</div>
+      <div class="kpi-value">{{ avgRating }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:#f0fdf4">🗺️</div>
+      <div class="kpi-label">Regiona sa posetama</div>
+      <div class="kpi-value">{{ movements.length }}</div>
+    </div>
+  </div>
+
+  <!-- ── ROW 1: VISITS CHART + CATEGORY BREAKDOWN ─────────────────── -->
+  <div class="grid-3-1">
+
+    <div class="panel">
+      <div class="panel-header">
+        <div>
+          <div class="panel-title">Posete platformi</div>
+          <div class="panel-sub">Poslednjih 30 dana · Ukupno: {{ totalDailyViews | number }} pregleda</div>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="chart-area">
+          <div class="chart-bars">
+            @for (v of visits; track v.date; let i = $index) {
+            <div class="bar bar-primary" [style.height.%]="barHeight(v.count)"></div>
+            }
+            @if (visits.length === 0) {
+            @for (h of [55,70,42,88,65,50,80,60,92,75,45,95,58,72,85]; track $index; let i = $index) {
+            <div class="bar" [class]="barColor(i)" [style.height.%]="h"></div>
+            }
+            }
+          </div>
+          <div class="chart-labels">
+            @if (visits.length >= 2) {
+            <span>{{ formatBarLabel(visits[0]?.date) }}</span>
+            <span>{{ formatBarLabel(visits[visits.length - 1]?.date) }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Po kategoriji</div>
+      </div>
+      <div class="panel-body">
+        <app-preferences-chart [objects]="popularObjectsWithCategory" />
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── ROW 2: POPULAR OBJECTS + POPULAR EVENTS ──────────────────── -->
+  <div class="grid-2">
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Najpopularnije lokacije</div>
+        <span class="panel-sub">Po broju pregleda</span>
+      </div>
+      <div class="panel-body">
+        @for (obj of popularObjects.slice(0, 5); track obj.id; let i = $index) {
+        <div class="top-item">
+          <span class="top-rank">{{ i + 1 }}</span>
+          <span class="top-name">{{ obj.title }}</span>
+          <div class="top-bar-wrap">
+            <div class="top-bar-fill" [style.width.%]="topBarWidth(obj.viewCount, popularObjects)"
+                 style="background:#22c55e"></div>
+          </div>
+          <span class="top-val">{{ obj.viewCount | number }}</span>
+        </div>
+        }
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Najpopularniji dogadjaji</div>
+        <span class="panel-sub">Po broju pregleda</span>
+      </div>
+      <div class="panel-body">
+        @for (ev of popularEvents.slice(0, 5); track ev.id; let i = $index) {
+        <div class="top-item">
+          <span class="top-rank">{{ i + 1 }}</span>
+          <span class="top-name">{{ ev.title }}</span>
+          <div class="top-bar-wrap">
+            <div class="top-bar-fill" [style.width.%]="topBarWidth(ev.viewCount, popularEvents)"
+                 style="background:#3b82f6"></div>
+          </div>
+          <span class="top-val">{{ ev.viewCount | number }}</span>
+        </div>
+        }
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── TOURIST MOVEMENT MAP ──────────────────────────────────────── -->
+  <div class="panel">
+    <div class="panel-header">
+      <div>
+        <div class="panel-title">Kretanje turista</div>
+        <div class="panel-sub">Geografska distribucija poseta za {{ movementPeriodLabel() }}</div>
+      </div>
+      <div class="period-toggle">
+        <button type="button" [class.active]="movementPeriod === 'day'" (click)="setMovementPeriod('day')">24h</button>
+        <button type="button" [class.active]="movementPeriod === 'week'" (click)="setMovementPeriod('week')">7d</button>
+        <button type="button" [class.active]="movementPeriod === 'month'" (click)="setMovementPeriod('month')">30d</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      @if (movementsLoading) {
+      <div class="state-msg compact">Ucitavanje kretanja...</div>
+      } @else {
+      <app-tourist-movements [movements]="movements" />
+      }
+    </div>
+  </div>
+
+  }
+
+</div>

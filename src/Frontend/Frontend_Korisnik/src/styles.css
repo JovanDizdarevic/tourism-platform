@@ -1,0 +1,713 @@
+@import 'swiper/css';
+@import 'swiper/css/navigation';
+@import 'swiper/css/pagination';
+@import "leaflet/dist/leaflet.css";
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap');
+
+/* ============================================================
+   ADRIGO DESIGN SYSTEM — Variables & Base
+   ============================================================ */
+:root {
+  --green-50:  #f0fdf4;
+  --green-100: #dcfce7;
+  --green-400: #4ade80;
+  --green-500: #22c55e;
+  --green-600: #16a34a;
+  --green-700: #15803d;
+
+  --gray-50:  #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-800: #1e293b;
+  --gray-900: #0f172a;
+
+  --danger:    #ef4444;
+  --warning:   #f59e0b;
+  --info:      #3b82f6;
+
+  --cat-beach:    #0ea5e9;
+  --cat-nature:   #22c55e;
+  --cat-culture:  #f59e0b;
+  --cat-food:     #ef4444;
+  --cat-nightlife:#8b5cf6;
+  --cat-activity: #f97316;
+  --cat-events:   #14b8a6;
+
+  --radius-sm:  8px;
+  --radius-md:  12px;
+  --radius-lg:  20px;
+  --radius-xl:  28px;
+  --radius-pill:100px;
+
+  --shadow-sm:    0 1px 3px rgba(0,0,0,0.08);
+  --shadow-md:    0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+  --shadow-lg:    0 10px 32px rgba(0,0,0,0.10), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-green: 0 6px 20px rgba(34,197,94,0.30);
+  --font-sans:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Manrope', var(--font-sans);
+  --mobile-footer-height: 68px;
+  --mobile-footer-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --mobile-footer-total-height: calc(var(--mobile-footer-height) + var(--mobile-footer-safe-bottom));
+  --mobile-footer-space: calc(var(--mobile-footer-total-height) + 18px);
+  --mobile-footer-action-space: calc(var(--mobile-footer-total-height) + 12px);
+  --desktop-footer-height: 64px;
+  --desktop-footer-space: calc(var(--desktop-footer-height) + 18px);
+
+  --z-popup-backdrop: 11000;
+  --z-popup-panel: 11010;
+  --z-toast: 11020;
+  --z-footer: 10900;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  background: var(--gray-100);
+  color: var(--gray-900);
+  -webkit-font-smoothing: antialiased;
+}
+
+app-root {
+  display: block;
+  min-height: 100dvh;
+  background: var(--gray-100);
+}
+
+button { font-family: inherit; cursor: pointer; }
+a { text-decoration: none; }
+img { display: block; }
+
+/* ── Leaflet overrides ──────────────────────────────────────── */
+.leaflet-div-icon        { background: none !important; border: none !important; }
+.leaflet-control-attribution { display: none !important; }
+
+/* Keep app popups above Leaflet panes and fixed map controls. */
+.modal-overlay,
+.auth-modal-overlay,
+.day-detail-overlay,
+.month-picker-backdrop,
+.type-filter-overlay,
+.saved-routes-overlay,
+.settings-sheet-overlay,
+.chat-backdrop,
+.bottom-sheet-overlay {
+  z-index: var(--z-popup-backdrop) !important;
+}
+
+.modal-dialog,
+.auth-modal,
+.day-detail-panel,
+.month-picker,
+.type-filter-panel,
+.saved-routes-sheet,
+.settings-sheet,
+.chat-popup,
+.search-results-dropdown,
+.sort-dropdown,
+.filter-dropdown {
+  z-index: var(--z-popup-panel) !important;
+}
+
+.rp-overlay,
+.saved-toast {
+  z-index: var(--z-toast) !important;
+}
+
+/* Route preview card mirrors the destination map card. */
+.rp-overlay {
+  position: fixed;
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 32px));
+  z-index: 9999;
+  animation: rpIn 0.28s cubic-bezier(0.34,1.15,0.64,1);
+}
+@keyframes rpIn {
+  from { transform: translate(-50%, 30px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+.rp-card {
+  background: #fff;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: 0 -4px 32px rgba(0,0,0,0.14), 0 8px 40px rgba(0,0,0,0.12);
+}
+.rp-header,
+.rp-category,
+.rp-close,
+.rp-info-item,
+.rp-actions,
+.rp-load {
+  display: flex;
+  align-items: center;
+}
+.rp-header { justify-content: space-between; padding: 14px 16px 0; }
+.rp-category {
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--green-600);
+  background: var(--green-50);
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+}
+.rp-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--green-500);
+  border-radius: 50%;
+}
+.rp-close {
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--gray-100);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.rp-close:hover { background: var(--gray-200); }
+.rp-close svg { width: 16px; height: 16px; fill: var(--gray-500); }
+.rp-media {
+  margin: 12px 16px;
+  height: 160px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--gray-100);
+}
+.rp-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease;
+}
+.rp-card:hover .rp-media img { transform: scale(1.03); }
+.rp-body { padding: 4px 16px 16px; min-width: 0; }
+.rp-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.rp-title-row h2 {
+  margin: 0;
+  color: var(--gray-900);
+  font: 800 18px/1.25 var(--font-display);
+}
+.rp-info { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 8px; }
+.rp-info-item { gap: 5px; color: var(--gray-600); font-size: 13px; font-weight: 500; }
+.rp-info-item svg { width: 14px; height: 14px; fill: var(--gray-400); flex-shrink: 0; }
+.rp-body p {
+  margin: 0 0 14px;
+  color: var(--gray-500);
+  font-size: 12px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.rp-actions { gap: 8px; }
+.rp-load {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  gap: 6px;
+  padding: 13px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--green-500);
+  color: #fff;
+  box-shadow: var(--shadow-green);
+  font: 700 14px var(--font-sans);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.15s;
+}
+.rp-load:hover { opacity: 0.92; }
+.rp-load:active { opacity: 0.85; transform: scale(0.98); }
+
+/* ── Dark Mode RP Card overrides ────────────────────────────── */
+html[data-theme='dark'] .rp-card {
+  background: #1f2937;
+  border: 1px solid #334155;
+  box-shadow: 0 -6px 34px rgba(0,0,0,0.46), 0 14px 42px rgba(0,0,0,0.34);
+}
+html[data-theme='dark'] .rp-category {
+  color: #bbf7d0;
+  background: #064e3b;
+  border: 1px solid rgba(34,197,94,0.42);
+}
+html[data-theme='dark'] .rp-dot {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.16);
+}
+html[data-theme='dark'] .rp-close { background: #334155; }
+html[data-theme='dark'] .rp-close:hover { background: #475569; }
+html[data-theme='dark'] .rp-close svg { fill: #e5edf6; }
+html[data-theme='dark'] .rp-media {
+  border: 1px solid #334155;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.24);
+}
+html[data-theme='dark'] .rp-title-row h2 { color: #f8fafc; }
+html[data-theme='dark'] .rp-info-item { color: #cbd5e1; }
+html[data-theme='dark'] .rp-info-item svg { fill: #94a3b8; }
+html[data-theme='dark'] .rp-body p { color: #94a3b8; }
+html[data-theme='dark'] .rp-load { box-shadow: 0 8px 22px rgba(34,197,94,0.22); }
+
+@media (min-width: 900px) {
+  .rp-overlay { left: calc(360px + (100vw - 360px) / 2); bottom: 32px; width: 380px; }
+  .rp-card { border-radius: 20px; box-shadow: 0 8px 40px rgba(0,0,0,0.18), 0 2px 10px rgba(0,0,0,0.08); }
+  .rp-media { height: 150px; }
+}
+
+/* ── Desktop body background ────────────────────────────────── */
+@media (min-width: 900px) {
+  :root {
+    --mobile-footer-space: var(--desktop-footer-space);
+    --mobile-footer-action-space: calc(var(--desktop-footer-space) + 12px);
+  }
+
+  body {
+    background: var(--gray-100);
+    min-height: 100dvh;
+  }
+}
+
+/* ── Osnovni raspored za Footer i glavne kontejnere ── */
+.list-container,
+.app-container {
+  min-height: 100dvh;
+  position: relative;
+  padding-bottom: var(--mobile-footer-space);
+}
+
+.app-footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--mobile-footer-total-height);
+  z-index: var(--z-footer, 10900);
+  margin: 0;
+  padding-bottom: var(--mobile-footer-safe-bottom);
+}
+
+/* ── Dark Mode Root ─────────────────────────────────────────── */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --green-50:  #123222;
+  --green-100: #16452d;
+  --green-400: #4ade80;
+  --green-500: #22c55e;
+  --green-600: #4ade80;
+  --green-700: #86efac;
+  --gray-50:  #111827;
+  --gray-100: #1f2937;
+  --gray-200: #334155;
+  --gray-300: #475569;
+  --gray-400: #94a3b8;
+  --gray-500: #cbd5e1;
+  --gray-600: #dbe4ef;
+  --gray-700: #e5edf6;
+  --gray-800: #f1f5f9;
+  --gray-900: #f8fafc;
+
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.35);
+  --shadow-md: 0 8px 22px rgba(0,0,0,0.28);
+  --shadow-lg: 0 14px 36px rgba(0,0,0,0.34);
+  --shadow-green: 0 8px 22px rgba(34,197,94,0.22);
+}
+
+html[data-theme='dark'] body,
+html[data-theme='dark'] app-root {
+  background: #111827;
+  color: var(--gray-900);
+}
+
+html[data-theme='dark'] .account-container,
+html[data-theme='dark'] .settings-container,
+html[data-theme='dark'] .list-container,
+html[data-theme='dark'] .map-wrapper,
+html[data-theme='dark'] .loader-container {
+  background: #111827 !important;
+  color: var(--gray-900);
+}
+
+html[data-theme='dark'] .header,
+html[data-theme='dark'] .header-bar,
+html[data-theme='dark'] .sticky-top,
+html[data-theme='dark'] .search-section,
+html[data-theme='dark'] .app-header,
+html[data-theme='dark'] .sidebar,
+html[data-theme='dark'] .top-ui-layer,
+html[data-theme='dark'] .sheet-header,
+html[data-theme='dark'] .group-items,
+html[data-theme='dark'] .setting-row,
+html[data-theme='dark'] .menu-items-group,
+html[data-theme='dark'] .menu-link,
+html[data-theme='dark'] .stat-card,
+html[data-theme='dark'] .location-card,
+html[data-theme='dark'] .h-card,
+html[data-theme='dark'] .card-content,
+html[data-theme='dark'] .h-card-content,
+html[data-theme='dark'] .search-results-dropdown,
+html[data-theme='dark'] .search-no-results,
+html[data-theme='dark'] .sort-menu,
+html[data-theme='dark'] .sort-option,
+html[data-theme='dark'] .settings-sheet,
+html[data-theme='dark'] .sheet-option,
+html[data-theme='dark'] .settings-sheet .sheet-footer,
+html[data-theme='dark'] .filters-container,
+html[data-theme='dark'] .toggle-card,
+html[data-theme='dark'] .rating-card,
+html[data-theme='dark'] .date-input,
+html[data-theme='dark'] .auth-modal,
+html[data-theme='dark'] .modal-dialog,
+html[data-theme='dark'] .saved-routes-sheet,
+html[data-theme='dark'] .saved-route-card,
+html[data-theme='dark'] .footer,
+html[data-theme='dark'] .app-footer,
+html[data-theme='dark'] .routes-page,
+html[data-theme='dark'] .activities-page,
+html[data-theme='dark'] .topbar,
+html[data-theme='dark'] .route-card,
+html[data-theme='dark'] .activity-card,
+html[data-theme='dark'] .search-box,
+html[data-theme='dark'] .controls select,
+html[data-theme='dark'] .calendar-container,
+html[data-theme='dark'] .calendar-panel,
+html[data-theme='dark'] .event-card,
+html[data-theme='dark'] .subpage-container,
+html[data-theme='dark'] .info-card,
+html[data-theme='dark'] .faq-item,
+html[data-theme='dark'] .quick-action-btn,
+html[data-theme='dark'] .policy-hero,
+html[data-theme='dark'] .policy-card,
+html[data-theme='dark'] .tab-bar,
+html[data-theme='dark'] .modal-card {
+  background: #1f2937 !important;
+  border-color: #334155 !important;
+  color: var(--gray-900);
+}
+
+/* Search container & input wrapper: same surface, NOT darker than surrounding panel */
+html[data-theme='dark'] .search-container,
+html[data-theme='dark'] .search-input-wrapper {
+  background: #1f2937 !important;
+  border-color: #334155 !important;
+  color: var(--gray-900);
+  box-shadow: none !important;
+}
+
+/* Routes/Activities search box input */
+html[data-theme='dark'] .search-box input {
+  color: var(--gray-900) !important;
+  background: transparent !important;
+}
+
+/* Routes/Activities metrics & tags pills */
+html[data-theme='dark'] .metrics span,
+html[data-theme='dark'] .tags span {
+  background: #111827 !important;
+  color: var(--gray-700) !important;
+}
+
+/* Difficulty badge */
+html[data-theme='dark'] .difficulty {
+  background: #14532d !important;
+  color: #86efac !important;
+}
+
+/* Calendar: event names and times */
+html[data-theme='dark'] .event-name,
+html[data-theme='dark'] .event-time,
+html[data-theme='dark'] .date-heading h3 {
+  color: var(--gray-900) !important;
+}
+
+html[data-theme='dark'] .day-cell {
+  color: var(--gray-700) !important;
+}
+
+html[data-theme='dark'] .day-cell.other-month {
+  color: #4b5563 !important;
+}
+
+/* Saved page: image overlay text */
+html[data-theme='dark'] .saved-container,
+html[data-theme='dark'] .card,
+html[data-theme='dark'] .card-body,
+html[data-theme='dark'] .filter-scroll {
+  background: #1f2937 !important;
+  border-color: #334155 !important;
+}
+
+html[data-theme='dark'] .card {
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4) !important;
+}
+
+/* White title/text inside cards */
+html[data-theme='dark'] .title-row h3,
+html[data-theme='dark'] .h-card-title,
+html[data-theme='dark'] .activity-head h2,
+html[data-theme='dark'] .route-head h2,
+html[data-theme='dark'] .quick-action-title,
+html[data-theme='dark'] .faq-question,
+html[data-theme='dark'] .policy-hero-title,
+html[data-theme='dark'] .policy-item-text strong,
+html[data-theme='dark'] .policy-section-title,
+html[data-theme='dark'] .rights-item,
+html[data-theme='dark'] .terms-item,
+html[data-theme='dark'] .info-section-title {
+  color: var(--gray-900) !important;
+}
+
+/* Subdued text */
+html[data-theme='dark'] .activity-head p,
+html[data-theme='dark'] .route-head p,
+html[data-theme='dark'] .description,
+html[data-theme='dark'] .quick-action-sub,
+html[data-theme='dark'] .faq-answer,
+html[data-theme='dark'] .policy-text,
+html[data-theme='dark'] .policy-item-text span,
+html[data-theme='dark'] .policy-hero-sub {
+  color: #94a3b8 !important;
+}
+
+/* location-details white share/nav buttons */
+html[data-theme='dark'] .share-btn,
+html[data-theme='dark'] .hero-nav-btn {
+  background: rgba(31,41,55,0.92) !important;
+}
+html[data-theme='dark'] .share-btn svg,
+html[data-theme='dark'] .hero-nav-btn svg {
+  fill: var(--gray-900) !important;
+}
+
+/* location-details content card */
+html[data-theme='dark'] .details-container,
+html[data-theme='dark'] .content-card,
+html[data-theme='dark'] .info-card,
+html[data-theme='dark'] .details-card,
+html[data-theme='dark'] .review-section,
+html[data-theme='dark'] .action-row {
+  background: #1f2937 !important;
+  border-color: #334155 !important;
+  color: var(--gray-900);
+}
+
+/* Review cards */
+html[data-theme='dark'] .review-card {
+  background: #111827 !important;
+  border-color: #334155 !important;
+}
+
+/* Add review textarea */
+html[data-theme='dark'] .review-input {
+  background: #111827 !important;
+  border-color: #334155 !important;
+  color: var(--gray-900) !important;
+}
+
+/* Help subpage hero stays green (intentional) */
+html[data-theme='dark'] .help-hero {
+  background: linear-gradient(135deg, var(--green-600) 0%, var(--green-500) 100%) !important;
+}
+
+/* Notifications page */
+html[data-theme='dark'] .notif-container,
+html[data-theme='dark'] .notif-item,
+html[data-theme='dark'] .notif-header {
+  background: #1f2937 !important;
+  border-color: #334155 !important;
+  color: var(--gray-900);
+}
+
+/* PersonalInfo page */
+html[data-theme='dark'] .personal-info-container,
+html[data-theme='dark'] .form-card,
+html[data-theme='dark'] .form-section {
+  background: #1f2937 !important;
+  border-color: #334155 !important;
+}
+
+/* Explore map-home white sheet background */
+html[data-theme='dark'] .top-search-strip .search-container {
+  background: #111827 !important;
+  box-shadow: none !important;
+}
+
+/* Icon backgrounds in dark mode - keep their color, just slightly muted */
+html[data-theme='dark'] .green-bg  { background: #14532d !important; }
+html[data-theme='dark'] .blue-bg   { background: #1e3a5f !important; }
+html[data-theme='dark'] .orange-bg { background: #7c2d12 !important; }
+html[data-theme='dark'] .gray-bg   { background: #374151 !important; }
+
+/* Danger zone in Privacy stays red */
+html[data-theme='dark'] .danger-zone {
+  background: #2d1515 !important;
+  border-color: #7f1d1d !important;
+}
+
+html[data-theme='dark'] input,
+html[data-theme='dark'] select,
+html[data-theme='dark'] textarea {
+  background: #111827 !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme='dark'] input:focus,
+html[data-theme='dark'] select:focus,
+html[data-theme='dark'] textarea:focus {
+  background: #0f172a !important;
+  border-color: var(--green-500) !important;
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.16) !important;
+  color: #f0f6fc !important;
+}
+
+html[data-theme='dark'] .search-container .search-input,
+html[data-theme='dark'] .search-input-wrapper .search-input {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='dark'] .search-container,
+html[data-theme='dark'] .search-input-wrapper {
+  background: #111827 !important;
+  border-color: #334155 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='dark'] .search-container:focus-within,
+html[data-theme='dark'] .search-input-wrapper:focus-within {
+  border-color: #475569 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme='dark'] .input-area,
+html[data-theme='dark'] .input-wrapper,
+html[data-theme='dark'] .field-input-wrap,
+html[data-theme='dark'] .card-scheduler-input-wrap,
+html[data-theme='dark'] .date-picker-row .date-input,
+html[data-theme='dark'] .search-box {
+  background: #111827 !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme='dark'] .input-wrapper:focus-within,
+html[data-theme='dark'] .input-wrapper.input-active,
+html[data-theme='dark'] .field-input-wrap:focus-within,
+html[data-theme='dark'] .card-scheduler-input-wrap:focus-within {
+  background: #0f172a !important;
+  border-color: var(--green-500) !important;
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.16) !important;
+}
+
+html[data-theme='dark'] input::placeholder,
+html[data-theme='dark'] textarea::placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
+  opacity: 1;
+}
+
+html[data-theme='dark'] .back-btn,
+html[data-theme='dark'] .menu-btn,
+html[data-theme='dark'] .header-menu-btn,
+html[data-theme='dark'] .sheet-close,
+html[data-theme='dark'] .close-btn,
+html[data-theme='dark'] .search-clear-btn,
+html[data-theme='dark'] .btn-cancel,
+html[data-theme='dark'] .clear-filter-btn,
+html[data-theme='dark'] .back-to-explore-btn,
+html[data-theme='dark'] .support-action,
+html[data-theme='dark'] .sheet-secondary,
+html[data-theme='dark'] .saved-routes-close {
+  background: #334155 !important;
+  color: var(--gray-900) !important;
+}
+
+/* Fix 2: hover boje u dark modu — tihe, ne blještave */
+html[data-theme='dark'] .menu-link:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: #475569 !important;
+}
+
+html[data-theme='dark'] .setting-row:hover {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+html[data-theme='dark'] .sort-option:hover,
+html[data-theme='dark'] .sheet-option:hover,
+html[data-theme='dark'] .support-action:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+html[data-theme='dark'] .divider,
+html[data-theme='dark'] .search-divider {
+  background: #334155 !important;
+}
+
+html[data-theme='dark'] .category-badge,
+html[data-theme='dark'] .h-category-badge,
+html[data-theme='dark'] .action-btn {
+  background: rgba(31, 41, 55, 0.9) !important;
+  color: var(--gray-900);
+}
+
+html[data-theme='dark'] .cat-chip:not(.active),
+html[data-theme='dark'] .chip:not(.active),
+html[data-theme='dark'] .pref-chip:not(.active) {
+  background: #1f2937 !important;
+  color: var(--gray-700) !important;
+}
+
+html[data-theme='dark'] .settings-container [style*="background:#fff"],
+html[data-theme='dark'] .settings-container [style*="background: #fff"],
+html[data-theme='dark'] .settings-container [style*="background:white"],
+html[data-theme='dark'] .settings-container [style*="background: white"] {
+  background: #1f2937 !important;
+}
+
+html[data-theme='dark'] .settings-container [style*="color:#0f172a"],
+html[data-theme='dark'] .settings-container [style*="color: #0f172a"],
+html[data-theme='dark'] .settings-container [style*="color:#475569"],
+html[data-theme='dark'] .settings-container [style*="color: #475569"],
+html[data-theme='dark'] .settings-container [style*="color:#64748b"],
+html[data-theme='dark'] .settings-container [style*="color: #64748b"] {
+  color: var(--gray-900) !important;
+}
+
+html[data-theme='dark'] .settings-container [style*="border:1.5px solid #e2e8f0"],
+html[data-theme='dark'] .settings-container [style*="border: 1.5px solid #e2e8f0"] {
+  border-color: #334155 !important;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--gray-200); border-radius: 6px; }
+
+/* ── Shared animations ──────────────────────────────────────── */
+@keyframes spin  { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
